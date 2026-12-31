@@ -155,7 +155,9 @@ $('sources').innerHTML = 'Texte arabe : <a href="https://tanzil.net">Tanzil</a> 
   'Traduction : Rachid Maach, <a href="https://quranenc.com/fr/browse/french_rashid">QuranEnc.com</a>, version 1.0.6. ' +
   'Noms français des sourates : <a href="https://www.npmjs.com/package/quran-cloud">quran-cloud</a> (CC BY-SA 4.0). ' +
   'Horodatages : <a href="https://github.com/cpfair/quran-align">quran-align</a> (CC BY 4.0). ' +
-  'Audio : <a href="https://everyayah.com">EveryAyah</a>. Polices : Amiri Quran et Manrope (OFL).';
+  'Audio : <a href="https://everyayah.com">EveryAyah</a>. Polices : Amiri Quran et Manrope (OFL). ' +
+  'La phonétique est une aide : c’est la récitation qui fait référence. ' +
+  'Tes réglages et favoris restent sur ton téléphone. Hébergement : GitHub Pages (GitHub, Inc.).';
 
 const nameOf = s => s.a !== null ? `Verset ${s.v + 1}, ${s.b > s.a ? `mots ${s.a + 1} à ${s.b + 1}` : `mot ${s.a + 1}`}`
   : s.z > s.v ? `Versets ${s.v + 1} à ${s.z + 1}` : `Verset ${s.v + 1}`;
@@ -525,6 +527,9 @@ $('car-loop').onclick = () => { if (set.rep) before = set.rep; change('rep', set
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('car').open && !lamp) lampOn(); });
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
   if (b.dataset.open === 'd-passage') { tab = 'all'; $('search').value = ''; list(); }
+  if (b.dataset.open === 'd-view') $('bug').href = 'https://github.com/ramzy30/app-sourates/issues/new?' + new URLSearchParams({ // prérempli, rien ne part sans la personne
+    title: `Erreur : sourate ${sura}, ${nameOf(sel).toLowerCase()}`,
+    body: `Sourate ${sura}, ${nameOf(sel).toLowerCase()}, ${RECITERS[reciter].name ?? reciter}\n\nCe qui ne va pas (texte, phonétique, traduction, son ou suivi des mots) :\n` });
   $(b.dataset.open).showModal();
   if (b.dataset.open === 'd-passage') items.get(sura).b.scrollIntoView({ block: 'center' });
 };

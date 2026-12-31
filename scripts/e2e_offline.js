@@ -8,7 +8,7 @@ let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok ':'ECHEC',n,x)},w=
 const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});c.setDefaultTimeout(5000);
 let audioDown=false,hits=0,lag=60;
 await c.route('https://everyayah.com/**',async r=>{hits++;if(audioDown)return r.abort();await w(lag);const u=r.request().url().split('/'),f=T+'/mp3/'+u.at(-2)+'/'+u.at(-1);if(!fs.existsSync(f))return r.abort();r.fulfill({path:f,headers:{'access-control-allow-origin':'*'},contentType:'audio/mpeg'})});
-await c.addInitScript(()=>{const A=window.Audio;window.Audio=function(){return window.__a=new A()}});
+await c.addInitScript(()=>{localStorage.seen=1;const A=window.Audio;window.Audio=function(){return window.__a=new A()}});
 const word=async(p,q,n)=>{const[x,y]=await p.evaluate(async([q,n])=>{const e=document.querySelectorAll(q)[n];e.scrollIntoView({block:'center'});await new Promise(requestAnimationFrame);const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]},[q,n]);await p.touchscreen.tap(x,y)};
 let p;const open=async()=>{p=await c.newPage();p.on('pageerror',e=>ok('erreur page',false,e.message));await p.goto('http://localhost:8124/');await p.waitForSelector('.v')};
 const st=()=>p.evaluate(()=>({p:__a.paused,d:__a.duration,l:__a.loop,h:document.getElementById('hint').textContent,where:document.getElementById('where').textContent,rep:document.getElementById('repeat').textContent,mode:document.querySelector('[data-mode][aria-pressed=true]').dataset.mode,ph:!document.body.classList.contains('no-ph')}));
