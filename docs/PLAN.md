@@ -1,8 +1,8 @@
 # Plan
-État : étape 0 rédigée et poussée sur GitHub, en attente de validation. Aucun code applicatif écrit.
+État : étape 1 codée et testée en simulation (Chromium) ; reste le test sur iPhone, écran verrouillé.
 
 ## Étapes
-- [ ] 0 Cadrage : ces deux fichiers, validés par l'utilisateur
+- [x] 0 Cadrage : validé par l'utilisateur
 - [ ] 1 Preuve : Al-Fatiha, Alafasy, boucle verset et mots, mot illuminé, en ligne ; réussie si 5 min écran verrouillé, dans Safari ET depuis l'écran d'accueil
 - [ ] 2 Données : 114 sourates, 3 récitateurs, tests au vert, rapport d'anomalies
 - [ ] 3 Lecteur : sélection, réglages, 3 lignes, illumination
@@ -12,8 +12,7 @@
 - [ ] 7 Recette finale
 
 ## Questions ouvertes
-- Q2 bis Phonétique : échantillon (sourates 1 et 112) montré, qualité à valider par l'utilisateur
-- Q3 Feu vert explicite de l'utilisateur sur le plan, avant l'étape 1
+- (aucune)
 
 ## Sources vérifiées (31/12/2026)
 - Arabe : tanzil.net, Uthmani, CC BY 3.0 ; copie fidèle seulement, mention et lien tanzil.net obligatoires ; 6236 versets comptés
@@ -35,7 +34,12 @@
 - Basmala : intégrée au verset 1 dans Tanzil mais absente des horodatages ; affichée à part (sauf sourate 1 où elle est le verset 1, et 9 où elle n'existe pas)
 - Signes de pause isolés par une espace dans Tanzil : rattachés au mot précédent, non comptés comme mots
 - N répétitions puis verset suivant : tester aussi une piste unique préassemblée, pour moins dépendre du JavaScript écran verrouillé
-- Dépôt : github.com/ramzy30/app-sourates (public), travail poussé directement sur main ; hébergement prévu : GitHub Pages, pas encore activé
+- Dépôt : github.com/ramzy30/app-sourates (public), travail poussé directement sur main ; hébergement : GitHub Pages, branche gh-pages = copie de site/ (git subtree split --prefix site, puis push)
+
+- Code : site/ (page sans compilation ; audio.js fabrique la piste, app.js l'interface), scripts/import.py, test_data.py, e2e.js
+- « 3× puis suivant » : toute la suite de versets est une seule piste WAV en boucle native, aucun JavaScript pour enchaîner
+- Étape 1 : pause fixe de 1 s ; réglages complets à l'étape 3 ; compte rendu affiché au retour après plus de 20 s d'écran éteint
+- Notes du traducteur affichées sous le verset, repliées (la licence interdit de les supprimer)
 
 ## Risques et anomalies
 - R1 iPhone : bug WebKit 198277, audio coupé écran verrouillé pour les apps de l'écran d'accueil ; état actuel inconnu ; repli : usage dans l'onglet Safari
@@ -47,7 +51,7 @@
 - R7 Verset long (2:282 Husary, 260 s) : mémoire de l'iPhone à surveiller
 
 ## Demandes en cours de route
-- (aucune)
+- Évolution (fondations, traitée tout de suite) : l'utilisateur ne veut rien faire lui-même ; règle ajoutée à CLAUDE.md
 
 ## Backlog après V1
 - (vide)

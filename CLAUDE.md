@@ -3,6 +3,7 @@ Mémoire du projet : ce fichier (règles) + docs/PLAN.md (état, décisions). Au
 
 ## Utilisateur
 - Pas développeur, tout au téléphone. Ne jamais lui demander un dossier, une commande ou un ordinateur. Répondre en français simple.
+- Ne lui laisser AUCUNE action (choix du 31/12/2026) : GitHub, dossiers et publication sont faits par Claude. Seules exceptions : tester sur son téléphone, ou un réglage que GitHub réserve au propriétaire.
 - Décider seul la technique ; ne poser une question que si la réponse change vraiment le produit.
 
 ## Produit

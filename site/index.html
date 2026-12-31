@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sourates en boucle</title>
+<meta name="description" content="Apprendre les sourates par l’écoute en boucle.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Sourates">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101415">
+<link rel="preload" href="fonts/amiri-quran-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1 id="title"></h1><p id="reciter">Mishary Alafasy</p></header>
+<p id="report" role="status" hidden></p>
+<main id="verses"></main>
+<footer id="sources"></footer>
+<div id="bar">
+  <p id="hint" role="status">Chargement…</p>
+  <div class="row">
+    <div class="seg" role="group" aria-label="Que répéter">
+      <button data-mode="verse" aria-pressed="true">Verset</button>
+      <button data-mode="words" aria-pressed="false">Mots</button>
+    </div>
+    <div class="seg" role="group" aria-label="Répétitions">
+      <button data-rep="0" aria-pressed="true">En boucle</button>
+      <button data-rep="3" aria-pressed="false">3× puis suivant</button>
+    </div>
+  </div>
+  <div class="row play">
+    <button id="prev" aria-label="Verset précédent"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+    <button id="toggle" aria-label="Lecture"><svg viewBox="0 0 24 24"><path id="icon" d="M7 4.5v15l12.5-7.5z"/></svg></button>
+    <button id="next" aria-label="Verset suivant"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
