@@ -1,5 +1,5 @@
 # Plan
-État : étape 6 en ligne (https://ramzy30.github.io/app-sourates/), à valider sur iPhone ; feu vert attendu pour l'étape 7.
+État : étape 7 en ligne (https://ramzy30.github.io/app-sourates/) ; dernière validation de l'utilisateur attendue sur iPhone, puis V1 terminée.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
@@ -8,7 +8,7 @@
 - [x] 3 Lecteur : sélection, plage de versets, réglages, 3 lignes, illumination ; + lecture normale sans répétition (verset après verset) ; + sourate et récitateur accessibles sans remonter en haut ; validé par l'utilisateur
 - [x] 4 Design, liste, recherche ; validé par l'utilisateur
 - [x] 5 Mode voiture et Bluetooth ; feu vert donné, retour précis en voiture non reçu
-- [ ] 6 Hors ligne, favoris, reprise (à la réouverture : même sourate, récitateur, passage et réglages)
+- [x] 6 Hors ligne, favoris, reprise (à la réouverture : même sourate, récitateur, passage et réglages) ; validé par l'utilisateur
 - [ ] 7 Recette finale
 
 ## Questions ouvertes
@@ -22,6 +22,7 @@
 - Horodatages : cpfair/quran-align, release 2016-11-24, CC BY 4.0 ; 3 récitateurs, 6236 versets chacun ; README : écart moyen < 73 ms avec une autre source
 - Audio : everyayah.com/data/{Alafasy_128kbps, Abdul_Basit_Murattal_64kbps, Husary_64kbps}/SSSVVV.mp3, un fichier par verset, CORS ouvert (*) ; AUCUNE licence affichée
 - Police : Amiri Quran, OFL-1.1 (npm @fontsource/amiri-quran), rendu à valider avec le texte Tanzil
+- Police de l'interface, de la phonétique et du français : Manrope, OFL-1.1 (npm @fontsource-variable/manrope)
 - Noms français des sourates : npm quran-cloud 1.0.0, CC BY-SA 4.0 ; identiques à Quran.com (comparés le 31/12/2026) ; quran-meta (MIT) écarté : noms douteux (107 « L'ustensile »)
 - Écarté : API Quran.com ; conservation limitée à 1 semaine par défaut (lu via recherche, page non ouverte) ; horodatages identiques à quran-align (376 versets testés par récitateur)
 - Écarté : QUL ; licence des horodatages non précisée
@@ -44,6 +45,7 @@
 - Étape 5 : mode voiture (icône voiture en bas) : fond noir, boutons de 72 px au moins, boucle activée ou coupée (coupée = retour au nombre de répétitions précédent), écran gardé allumé, rappel de choisir le passage tant que rien ne joue ; volant et Bluetooth passent par Media Session comme l'écran verrouillé
 - Étape 6 : favoris = passages (sourate, versets ou mots) ; reprise du dernier passage, récitateur et réglages, sans lancer le son ; téléchargement d'une sourate par récitateur, verset par verset, reprise possible ; tout reste sur le téléphone (localStorage et caches)
 - Mise en ligne : lancer scripts/version.py avant le commit (empreinte dans site/sw.js, sans elle les téléphones gardent l'ancienne version), puis tests search_test.mjs, e2e.js, e2e_offline.js
+- Recette du 31/12/2026 : 6236 versets et traductions identiques aux sources, tests données, recherche, lecteur et hors ligne au vert
 - Étape 1 : pause fixe de 1 s ; réglages complets à l'étape 3 ; compte rendu affiché au retour après plus de 20 s d'écran éteint
 - Étape 3 : répétitions 1× (lecture normale, s'arrête en fin de sourate), 3, 5, 10, ∞ ; après 3/5/10 : suivant ou arrêt ; pause 0 à 5 s, jamais entre les versets d'une plage ni en lecture normale ; vitesse par playbackRate, pause corrigée en vraies secondes ; panneaux en bas pour sourate, verset, récitateur ; réglages non mémorisés avant l'étape 6
 - Notes du traducteur affichées sous le verset, repliées (la licence interdit de les supprimer)
@@ -56,8 +58,9 @@
 - R5 Audio sans licence écrite : usage gratuit, non commercial, crédits ; à revoir avant toute monétisation
 - R6 levé sur Al-Fatiha : coupe au mot jugée bonne (marges 30 ms avant, 50 ms après, fondu 20 ms)
 - R7 Verset long (2:282 Husary, 260 s) : mémoire de l'iPhone à surveiller
-- R8 à confirmer : piste assemblée limitée à 240 s, la suivante part sur l'événement ended ; ce changement de piste pourrait être refusé écran verrouillé ; étape 3 jugée parfaite, mais ce point précis n'a pas été confirmé explicitement
+- R8 levé : pistes de 240 s enchaînées écran verrouillé ; Al-Baqara plus de 10 min sur l'iPhone de l'utilisateur
 - R9 iOS peut effacer les données d'un site non ajouté à l'écran d'accueil après 7 jours sans visite : conseiller l'écran d'accueil pour le hors ligne
+- R10 Volant et autoradio Bluetooth jamais testés en vrai (l'utilisateur n'a pas de voiture compatible) ; les AirPods, même mécanisme, fonctionnent
 
 - A1 Boucle de mots désactivée (verset entier à la place) : Alafasy 11:21, 37:152 ; Basit 5:89, 6:70, 15:5, 33:54, 37:23, 38:14 (passages non datés)
 - A2 Alafasy 37:152 : fichier audio recoupé depuis les horodatages, recalé de 12,69 s par estimation
@@ -72,13 +75,15 @@
 - Correction bloquante : reprise après une pause écran verrouillé ; cause : iOS endort la page dès qu'aucun son ne joue ; 1er essai (changer de piste) en échec ; 2e essai (seconde piste audio inaudible) : reprise confirmée sur iPhone, mais icône inversée et AirPods inertes (voir plus bas), car iOS affichait la piste inaudible
 - Correction bloquante : icône de l'écran verrouillé inversée pendant la pause ; confirmée sur iPhone (signal d'éveil passé en Web Audio, 10 min max en pause)
 - AirPods sans effet : fausse alerte, ils étaient en panne dans toutes les applis ; après reconnexion tout marche avec précédent/suivant ; en cas de récidive, tester d'abord une autre appli
-- Journal technique provisoire en bas de page (à retirer à l'étape 7) : à demander en capture si un problème audio persiste
+- Journal technique provisoire : retiré à l'étape 7
 - Demande : notification à chaque fin de travail, règle ajoutée à CLAUDE.md
 - Évolution (étape 3) : mode « lecture normale » en plus de « en boucle » et « 3× puis suivant » (fait)
 - Évolution (étape 3, au lieu de 4, car gênant dès maintenant) : sourate et récitateur toujours accessibles (fait)
 - Reprise à la réouverture : déjà prévue à l'étape 6
 - Évolution (étape 4, faite) : thème sombre par défaut, même si le téléphone est en clair ; choix Sombre/Clair dans Aa, mémorisé
 - Correction (étape 5, faite) : son coupé par iOS (appel, Bluetooth perdu) : le signal d'éveil restait actif sans limite, il s'arrête maintenant après 10 min comme pour une pause normale
+- Évolution (étape 7, faite avant la recette) : nouveau style ; nuit bleu pétrole, un seul accent ambré, police Manrope ; le mot récité s'avance et pivote en 3D en suivant la voix, la couleur passe comme une lumière ; mot entier animé, jamais lettre par lettre (ligatures) ; désactivé si l'iPhone demande moins d'animations
+- ffmpeg-skill (montage vidéo) : examiné sur demande, inutile ici
 
 ## Backlog après V1
 - (vide)

@@ -9,6 +9,7 @@ const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobi
 let audioDown=false,hits=0,lag=60;
 await c.route('https://everyayah.com/**',async r=>{hits++;if(audioDown)return r.abort();await w(lag);const u=r.request().url().split('/'),f=T+'/mp3/'+u.at(-2)+'/'+u.at(-1);if(!fs.existsSync(f))return r.abort();r.fulfill({path:f,headers:{'access-control-allow-origin':'*'},contentType:'audio/mpeg'})});
 await c.addInitScript(()=>{const A=window.Audio;window.Audio=function(){return window.__a=new A()}});
+const word=async(p,q,n)=>{const[x,y]=await p.evaluate(async([q,n])=>{const e=document.querySelectorAll(q)[n];e.scrollIntoView({block:'center'});await new Promise(requestAnimationFrame);const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]},[q,n]);await p.touchscreen.tap(x,y)};
 let p;const open=async()=>{p=await c.newPage();p.on('pageerror',e=>ok('erreur page',false,e.message));await p.goto('http://localhost:8124/');await p.waitForSelector('.v')};
 const st=()=>p.evaluate(()=>({p:__a.paused,d:__a.duration,l:__a.loop,h:document.getElementById('hint').textContent,where:document.getElementById('where').textContent,rep:document.getElementById('repeat').textContent,mode:document.querySelector('[data-mode][aria-pressed=true]').dataset.mode,ph:!document.body.classList.contains('no-ph')}));
 const tab=async t=>{await p.tap('#passage');await p.tap(`[data-tab=${t}]`);await w(250)},shut=()=>p.tap('dialog[open] [data-close]');
@@ -21,7 +22,7 @@ await p.tap('#toggle');await w(900);s=await st();ok('un toucher relance',!s.p&&/
 await opt('ph',1);
 // Favoris
 await tab('fav');ok('aucun favori',await p.isVisible('#none'));await p.tap('#act');await w(100);ok('favori garde, bouton inactif',await p.evaluate(()=>document.querySelectorAll('.entry').length===1&&document.getElementById('act').disabled));await shut();
-await p.tap('[data-mode=words]');await p.tap('[data-v="4"] .ar .w >> nth=1');await p.tap('[data-v="4"] .ar .w >> nth=2');await w(600);await tab('fav');await p.tap('#act');await w(100);await p.screenshot({path:T+'/favoris.png'});await shut();
+await p.tap('[data-mode=words]');await word(p,'[data-v="4"] .ar .w',1);await word(p,'[data-v="4"] .ar .w',2);await w(600);await tab('fav');await p.tap('#act');await w(100);await p.screenshot({path:T+'/favoris.png'});await shut();
 await p.close();await open();await w(400);s=await st();ok('mots retrouves',s.h==='Verset 5, mots 2 à 3'&&s.mode==='words',s.h);
 await tab('fav');await p.tap('.entry .item >> nth=1');await w(1200);s=await st();ok('favori : ouvre et lance',!s.p&&s.h.startsWith('Versets 2 à 4')&&s.mode==='range',JSON.stringify(s));
 await tab('fav');await p.tap('.erase >> nth=0');ok('effacer demande un 2e toucher',await p.evaluate(()=>document.querySelectorAll('.entry').length)===2);await p.tap('.erase >> nth=0');ok('favori efface',await p.evaluate(()=>document.querySelectorAll('.entry').length)===1);

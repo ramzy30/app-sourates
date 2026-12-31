@@ -155,7 +155,7 @@ $('sources').innerHTML = 'Texte arabe : <a href="https://tanzil.net">Tanzil</a> 
   'Traduction : Rachid Maach, <a href="https://quranenc.com/fr/browse/french_rashid">QuranEnc.com</a>, version 1.0.6. ' +
   'Noms français des sourates : <a href="https://www.npmjs.com/package/quran-cloud">quran-cloud</a> (CC BY-SA 4.0). ' +
   'Horodatages : <a href="https://github.com/cpfair/quran-align">quran-align</a> (CC BY 4.0). ' +
-  'Audio : <a href="https://everyayah.com">EveryAyah</a>. Police : Amiri Quran (OFL).';
+  'Audio : <a href="https://everyayah.com">EveryAyah</a>. Polices : Amiri Quran et Manrope (OFL).';
 
 const nameOf = s => s.a !== null ? `Verset ${s.v + 1}, ${s.b > s.a ? `mots ${s.a + 1} à ${s.b + 1}` : `mot ${s.a + 1}`}`
   : s.z > s.v ? `Versets ${s.v + 1} à ${s.z + 1}` : `Verset ${s.v + 1}`;
@@ -350,8 +350,8 @@ audio.addEventListener('ended', () => {
 function play() {
   wanted = true;
   clearTimeout(rest);
-  if (awake.state !== 'running') awake.resume().catch(e => note('éveil refusé ' + e.name));
-  audio.play().catch(e => { note('lecture refusée ' + e.name); if (e.name !== 'AbortError') { wanted = false; buttons(); say('Touche Lecture pour lancer le son'); } });
+  if (awake.state !== 'running') awake.resume().catch(() => {});
+  audio.play().catch(e => { if (e.name !== 'AbortError') { wanted = false; buttons(); say('Touche Lecture pour lancer le son'); } });
 }
 function stop() {
   wanted = false;
@@ -359,7 +359,7 @@ function stop() {
   doze();
 }
 // Vaut aussi quand iOS coupe le son lui-même (appel, Bluetooth perdu) : le signal d'éveil ne doit jamais rester sans fin.
-function doze() { clearTimeout(rest); rest = setTimeout(() => { note('repos'); awake.suspend(); }, REST); }
+function doze() { clearTimeout(rest); rest = setTimeout(() => awake.suspend(), REST); }
 
 // Si plus aucun son ne joue écran verrouillé, iOS endort la page et « reprendre » reste muet.
 // Un signal inaudible (Web Audio) tourne donc avec la récitation et continue un moment pendant les pauses.
@@ -399,7 +399,7 @@ function commands() {
   if (!('mediaSession' in navigator)) return;
   const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
   on('seekbackward', null); on('seekforward', null);
-  for (const [a, f] of [['play', resume], ['pause', stop], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { on(a, null); on(a, () => { note('ordre ' + a); f(); }); }
+  for (const [a, f] of [['play', resume], ['pause', stop], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { on(a, null); on(a, f); }
 }
 commands();
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -455,22 +455,6 @@ document.addEventListener('visibilitychange', () => {
   $('report').hidden = !(hiddenAt && wanted && !playing());
   $('report').textContent = `Le son s’est arrêté tout seul${cutAt ? ' après ' + span(cutAt - hiddenAt) : ''}, écran éteint. Un appel ou une coupure Bluetooth peut l’expliquer. Touche Lecture pour reprendre.`;
 });
-
-// ---------- journal technique (provisoire) ----------
-const journal = JSON.parse(localStorage.getItem('journal') ?? '[]');
-function note(what) {
-  journal.push(`${new Date().toLocaleTimeString('fr-FR')} ${document.hidden ? 'verrouillé' : 'visible'} · ${what} · ${audio.paused ? 'arrêt' : 'lecture'} ${audio.currentTime.toFixed(1)} s · éveil ${awake.state === 'running' ? 'oui' : 'non'}`);
-  journal.splice(0, journal.length - 40);
-  try { localStorage.setItem('journal', JSON.stringify(journal)); } catch {}
-  $('journal').textContent = [...journal].reverse().join('\n');
-}
-{
-  const name = 'récitation', a = audio;
-  let last = '';
-  for (const e of ['playing', 'pause', 'stalled', 'error', 'ended']) a.addEventListener(e, () => { if (e !== last) note(`${name} ${e}`); last = e; });
-}
-awake.addEventListener('statechange', () => note('éveil ' + awake.state));
-document.addEventListener('visibilitychange', () => note(document.hidden ? 'écran quitté' : 'retour'));
 
 // ---------- gestes ----------
 $('verses').addEventListener('click', e => {
@@ -557,6 +541,7 @@ function voice(k) { // le passage reste choisi
   paint(); if (on) start(); else audio.removeAttribute('src');
 }
 
+try { localStorage.removeItem('journal'); } catch { /* ancien journal technique */ }
 // ---------- reprise à la réouverture ----------
 const past = read('state', null);
 if (past && index[past.n - 1]) {

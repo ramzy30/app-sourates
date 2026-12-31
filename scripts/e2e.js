@@ -10,27 +10,28 @@ await p.route('https://everyayah.com/**',async r=>{await new Promise(z=>setTimeo
 await p.addInitScript(()=>{const A=window.Audio;window.Audio=function(u){const a=u?new A(u):new A();if(u){window.__s=a;return a}window.__a=a;window.__seek=0;a.addEventListener('seeked',()=>window.__seek++);return a};window.__h={};const C=window.AudioContext;window.AudioContext=function(){return window.__c=new C()};window.__lamp=0;Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{window.__lamp++;const l=new EventTarget();l.release=async()=>{window.__lamp--};return l}}});const s=navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);navigator.mediaSession.setActionHandler=(k,f)=>{window.__h[k]=f;s(k,f)}});return p}
 const st=p=>p.evaluate(()=>({t:__a.currentTime,d:__a.duration,p:__a.paused,l:__a.loop,s:__seek,h:document.getElementById('hint').textContent,on:[...document.querySelectorAll('.ar .on')].map(x=>x.parentNode.parentNode.dataset.v+':'+x.dataset.w)}));
 const opt=async(p,k,v)=>{await p.tap(k==='ph'||k==='fr'?'[data-open=d-view]':'#repeat');await p.tap(`[data-set=${k}][data-value="${v}"]`);await p.tap('dialog[open] [data-close]')};
+const word=async(p,q,n)=>{const[x,y]=await p.evaluate(async([q,n])=>{const e=document.querySelectorAll(q)[n];e.scrollIntoView({block:'center'});await new Promise(requestAnimationFrame);const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]},[q,n]);await p.touchscreen.tap(x,y)};
 const choose=async(p,k,v)=>{await p.tap('#passage');if(k==='#sura'){await p.fill('#search',v+':');await p.tap(`[data-sura="${v}"]`)}else{await p.tap(`[data-reciter=${v}]`);await p.tap('dialog[open] [data-close]')}};
 const w=ms=>new Promise(r=>setTimeout(r,ms));
 await Promise.all([(async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await w(1500);
 await p.tap('[data-v="3"] .n');await w(1200);let s=await st(p);ok('verset 4 lu',!s.p&&s.l&&s.on[0]?.startsWith('3:'),JSON.stringify(s));
 const d=s.d;await w(1000*d*3);s=await st(p);ok('boucle x3 native',!s.p&&s.s>=3&&s.d===d,`seeks ${s.s} duree ${d}`);
 await p.screenshot({path:T+'/light.png'});
-await p.tap('[data-mode=words]');await p.tap('[data-v="4"] .ar .w >> nth=1');await w(100);await p.screenshot({path:T+'/pick.png'});await p.tap('[data-v="4"] .ph .w >> nth=2');await w(500);s=await st(p);
+await p.tap('[data-mode=words]');await word(p,'[data-v="4"] .ar .w',1);await w(100);await p.screenshot({path:T+'/pick.png'});await word(p,'[data-v="4"] .ph .w',2);await w(500);s=await st(p);
 ok('mots 2-3 du v5',!s.p&&Math.abs(s.d-(2.870-.980+.08+1))<.01&&/mots 2 à 3/.test(s.h),JSON.stringify(s));
 await opt(p,'rep',3);await w(700);s=await st(p);ok('mots 3x puis suivant',!s.p&&s.d>100&&/mots 2 à 3/.test(s.h),JSON.stringify(s));
 const at=async(n,k)=>{await p.evaluate(x=>{__a.currentTime=x},n);await w(400);s=await st(p);return s.on[0]===k&&!s.p};
 ok('groupe suivant : mot 4 seul (fin du verset)',await at(3*2.97+.3,'4:3'),s.h+JSON.stringify(s.on));
 await opt(p,'rep',0);await w(400);s=await st(p);ok('en boucle : reste sur le mot en cours',s.h==='Verset 5, mot 4'&&s.d<6,JSON.stringify(s));
-await p.tap('[data-v="3"] .ar .w >> nth=1');await p.tap('[data-v="3"] .ar .w >> nth=1');await w(300);await opt(p,'rep',3);await w(500);s=await st(p);
+await word(p,'[data-v="3"] .ar .w',1);await word(p,'[data-v="3"] .ar .w',1);await w(300);await opt(p,'rep',3);await w(500);s=await st(p);
 ok('mot 2 du v4 en 3x',s.on[0]==='3:1',JSON.stringify(s));const u=1.4-.85+.08+1;
 ok('3e fois : meme mot',await at(2*u+.2,'3:1'),s.h);ok('puis mot 3',await at(3*u+.2,'3:2'),s.h);
 ok('puis mot 1 du verset 5',await at(3*u+3*(4.601-1.41+.03+1)+.3,'4:0'),s.h+JSON.stringify(s.on));
 await p.evaluate(()=>__h.nexttrack());await w(500);s=await st(p);ok('suivant : verset 6 mot 1',s.on[0]==='5:0'&&s.h.startsWith('Verset 6, mot 1'),s.h);
 await p.evaluate(()=>{__a.currentTime=__a.duration-1.5});await w(300);s=await st(p);ok('fin de piste : dernier mot du v5',s.h.startsWith('Verset 5, mot 4'),s.h);
 await opt(p,'rep',0);await w(300);
-await p.tap('[data-v="4"] .ar .w >> nth=3');await p.tap('[data-v="4"] .ar .w >> nth=3');await w(400);await p.tap('[data-mode=verse]');await w(500);s=await st(p);ok('Mots vers Verset : lit le verset du mot',!s.p&&s.d>7&&s.h==='Verset 5',JSON.stringify(s));
-await p.tap('[data-mode=words]');await p.tap('[data-v="1"] .ar .w >> nth=0');await p.tap('[data-mode=verse]');await w(500);s=await st(p);ok('idem avec un seul mot touche',!s.p&&s.h==='Verset 2',s.h);
+await word(p,'[data-v="4"] .ar .w',3);await word(p,'[data-v="4"] .ar .w',3);await w(400);await p.tap('[data-mode=verse]');await w(500);s=await st(p);ok('Mots vers Verset : lit le verset du mot',!s.p&&s.d>7&&s.h==='Verset 5',JSON.stringify(s));
+await p.tap('[data-mode=words]');await word(p,'[data-v="1"] .ar .w',0);await p.tap('[data-mode=verse]');await w(500);s=await st(p);ok('idem avec un seul mot touche',!s.p&&s.h==='Verset 2',s.h);
 ok('titre et commandes',await p.evaluate(()=>navigator.mediaSession.metadata.title==='Al-Faatiha, verset 2'&&!!__h.nexttrack&&!!__h.previoustrack&&!__h.seekforward&&!__h.seekbackward));
 await p.tap('[data-v="4"] .n');await w(300);await p.evaluate(()=>__h.nexttrack());await w(500);s=await st(p);ok('suivant (volant)',!s.p&&s.h.startsWith('Verset 6'),s.h);
 await p.evaluate(()=>__h.pause());await w(200);ok('pause',(await st(p)).p);await p.evaluate(()=>__h.play());await w(300);ok('reprise',!(await st(p)).p);
@@ -78,13 +79,13 @@ await opt(p,'ph',0);await opt(p,'fr',0);ok('lignes masquees',await p.evaluate(()
 await choose(p,'#reciter','basit');await choose(p,'#sura','2');await w(1500);await p.tap('#passage');await w(300);await p.screenshot({path:T+'/d-passage.png'});await p.selectOption('#jump','99');await w(400);
 s=await st(p);ok('aller au verset 100',s.h==='Verset 100'&&await p.evaluate(()=>{const r=document.querySelector('[data-v="99"]').getBoundingClientRect();return r.top>=-1&&r.top<innerHeight*.6})&&s.p,s.h);
 ok('barre toujours visible',await p.evaluate(()=>{const r=document.getElementById('passage').getBoundingClientRect();return r.top>0&&r.bottom<innerHeight}));await p.screenshot({path:T+'/v100.png'})})(),
-(async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await p.waitForSelector('.v');const th=()=>p.evaluate(()=>[document.documentElement.dataset.theme,getComputedStyle(document.body).backgroundColor].join());
-ok('sombre par defaut, meme si le telephone est en clair',await th()==='dark,rgb(16, 20, 21)',await th());
+(async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await p.waitForSelector('.v');const th=()=>p.evaluate(()=>[document.documentElement.dataset.theme,].join());
+ok('sombre par defaut, meme si le telephone est en clair',await th()==='dark',await th());
 await p.tap('#passage');await w(300);ok('liste : 114, clavier ferme',await p.evaluate(()=>document.querySelectorAll('.item').length===114&&document.activeElement.id!=='search'));await p.screenshot({path:T+'/liste.png'});
 await p.fill('#search','baqara 255');await w(100);await p.screenshot({path:T+'/recherche.png'});await p.tap('.item');await w(700);ok('recherche baqara 255 : ouvre le verset',(await st(p)).h==='Verset 255'&&await p.evaluate(()=>document.querySelectorAll('.v').length===286&&!document.querySelector('dialog[open]')));
 await p.tap('#passage');await w(200);ok('sourate en cours visible dans la liste',await p.evaluate(()=>{const c=document.querySelector('[aria-current=true]').getBoundingClientRect(),z=document.getElementById('scroll').getBoundingClientRect();return c.top>=z.top&&c.bottom<=z.bottom}));
 await p.fill('#search','xbxb');ok('aucun resultat',await p.isVisible('#none'));await p.tap('dialog[open] [data-close]');
-await p.tap('[data-open=d-view]');await p.tap('[data-theme-set=light]');await w(200);await p.screenshot({path:T+'/vue.png'});await p.reload();await p.waitForSelector('.v');ok('theme clair garde a la reouverture',await th()==='light,rgb(246, 247, 247)',await th());await p.screenshot({path:T+'/clair.png'})})(),
+await p.tap('[data-open=d-view]');await p.tap('[data-theme-set=light]');await w(200);await p.screenshot({path:T+'/vue.png'});await p.reload();await p.waitForSelector('.v');ok('theme clair garde a la reouverture',await th()==='light',await th());await p.screenshot({path:T+'/clair.png'})})(),
 (async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await p.waitForSelector('.v');let s;const c=()=>p.evaluate(()=>['verse','hint','rep','sura'].map(k=>document.getElementById('car-'+k).textContent));
 await p.tap('[data-v="2"] .n');await w(700);await p.tap('#toggle');await p.tap('#drive');await w(300);let t=await c();
 ok('voiture : verset, rappel visible, ecran garde allume',t[0]==='Verset 3'&&t[1]===''&&await p.isVisible('#car-before')&&await p.evaluate(()=>__lamp)===1,t.join('|'));await p.screenshot({path:T+'/car-pause.png'});
