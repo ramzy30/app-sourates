@@ -1,0 +1,52 @@
+# Plan
+État : étape 0 rédigée, en attente de validation. Aucun code applicatif écrit.
+
+## Étapes
+- [ ] 0 Cadrage : ces deux fichiers, validés par l'utilisateur
+- [ ] 1 Preuve : Al-Fatiha, Alafasy, boucle verset et mots, mot illuminé, en ligne ; réussie si 5 min écran verrouillé, dans Safari ET depuis l'écran d'accueil
+- [ ] 2 Données : 114 sourates, 3 récitateurs, tests au vert, rapport d'anomalies
+- [ ] 3 Lecteur : sélection, réglages, 3 lignes, illumination
+- [ ] 4 Design, liste, recherche
+- [ ] 5 Mode voiture et Bluetooth
+- [ ] 6 Hors ligne, reprise, favoris
+- [ ] 7 Recette finale
+
+## Questions ouvertes
+- Q1 Traduction : Rachid Maach (recommandé) ou Hamidullah
+- Q2 Phonétique : accord pour convertir par script l'orthographe anglaise de Tanzil en orthographe française
+- Q3 Compte GitHub : dépôt public nécessaire à l'hébergement gratuit (GitHub non connecté le 31/12/2026)
+
+## Sources vérifiées (31/12/2026)
+- Arabe : tanzil.net, Uthmani, CC BY 3.0 ; copie fidèle seulement, mention et lien tanzil.net obligatoires ; 6236 versets comptés
+- Phonétique : tanzil.net/trans/en.transliteration, non commercial ; 6236 versets, 369 dont le nombre de mots diffère de l'arabe ; anglaise, aucune version française trouvée (QUL compris)
+- Français A : Rachid Maach, quranenc.com clé french_rashid v1.0.6 ; republication permise sans modification, avec source, éditeur, n° de version et mises à jour ; nombre de versets pas encore compté
+- Français B : Hamidullah, tanzil.net/trans/fr.hamidullah, non commercial ; absente de la liste actuelle de l'API QuranEnc
+- Horodatages : cpfair/quran-align, release 2016-11-24, CC BY 4.0 ; 3 récitateurs, 6236 versets chacun ; README : écart moyen < 73 ms avec une autre source
+- Audio : everyayah.com/data/{Alafasy_128kbps, Abdul_Basit_Murattal_64kbps, Husary_64kbps}/SSSVVV.mp3, un fichier par verset, CORS ouvert (*) ; AUCUNE licence affichée
+- Police : Amiri Quran, OFL-1.1 (npm @fontsource/amiri-quran), rendu à valider avec le texte Tanzil
+- Écarté : API Quran.com ; conservation limitée à 1 semaine par défaut (lu via recherche, page non ouverte) ; horodatages identiques à quran-align (376 versets testés par récitateur)
+- Écarté : QUL ; licence des horodatages non précisée
+- Réserve : QUA (QUD-Technologies) ; mots, lettres et répétitions, mais republication interdite, donc incompatible a priori avec un dépôt public
+
+## Décisions
+- Audio aux débits exacts des horodatages : les autres débits (Abdul Basit 192, Husary 128) sont décalés d'environ 0,1 s
+- Audio lu depuis EveryAyah, pas copié dans le dépôt ; repli Alafasy et Abdul Basit : verses.quran.com (CORS ouvert ; Abdul Basit y est en 192, décalage à corriger)
+- Basmala : intégrée au verset 1 dans Tanzil mais absente des horodatages ; affichée à part (sauf sourate 1 où elle est le verset 1, et 9 où elle n'existe pas)
+- Signes de pause isolés par une espace dans Tanzil : rattachés au mot précédent, non comptés comme mots
+- N répétitions puis verset suivant : tester aussi une piste unique préassemblée, pour moins dépendre du JavaScript écran verrouillé
+- Hébergement prévu : GitHub Pages
+
+## Risques et anomalies
+- R1 iPhone : bug WebKit 198277, audio coupé écran verrouillé pour les apps de l'écran d'accueil ; état actuel inconnu ; repli : usage dans l'onglet Safari
+- R2 Répétitions du récitateur : non marquées dans quran-align ; ex. Alafasy 78:40, dernier mot fini à 26,3 s sur 33,7 s ; étape 2 : détecter les versets suspects, puis boucle verset seule si la boucle de mots n'est pas fiable
+- R3 Horodatages : mots manquants dans 7 versets (Alafasy), 14 (Abdul Basit), 4 (Husary) ; quelques segments groupent plusieurs mots
+- R4 Horodatages : indice hors verset sur 2 versets par récitateur (10:1, 13:1 ; 11:1, 13:1 ; 12:1, 15:1) ; cause à trouver à l'étape 2
+- R5 Audio sans licence écrite : usage gratuit, non commercial, crédits ; à revoir avant toute monétisation
+- R6 Coupe au mot : récitation liée, l'attaque ou la fin d'un mot peut être tronquée ; petite marge et fondu à régler à l'étape 1
+- R7 Verset long (2:282 Husary, 260 s) : mémoire de l'iPhone à surveiller
+
+## Demandes en cours de route
+- (aucune)
+
+## Backlog après V1
+- (vide)
