@@ -1,5 +1,5 @@
 # Plan
-État : étape 7 en ligne (https://ramzy30.github.io/app-sourates/) ; suivi 33:35 confirmé, fluidité du défilement corrigée, à confirmer sur iPhone ; validation finale attendue.
+État : V1 terminée et validée par l'utilisateur le 31/12/2026, en ligne (https://ramzy30.github.io/app-sourates/). Prochaines demandes : corrections, ou évolutions du backlog.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
@@ -9,7 +9,7 @@
 - [x] 4 Design, liste, recherche ; validé par l'utilisateur
 - [x] 5 Mode voiture et Bluetooth ; feu vert donné, retour précis en voiture non reçu
 - [x] 6 Hors ligne, favoris, reprise (à la réouverture : même sourate, récitateur, passage et réglages) ; validé par l'utilisateur
-- [ ] 7 Recette finale
+- [x] 7 Recette finale : validée par l'utilisateur
 
 ## Questions ouvertes
 - (aucune)
@@ -87,7 +87,8 @@
 - ffmpeg-skill (montage vidéo) : examiné sur demande, inutile ici
 - Correction (étape 7, faite) : sauts en remontant ; cause : hauteur des versets hors écran estimée (content-visibility), non compensée par Safari ; retiré ; l'écran ne suit plus la lecture si le verset lu n'est plus visible
 - Correction (étape 7, faite) : 33:35 Alafasy, deux mots illuminés ensemble 9 s puis « walhâfidhîna » dit deux fois ; champ r des données = mot dit une première fois avant reprise ; confirmé par l'utilisateur
-- Correction (étape 7, faite) : défilement saccadé sous le doigt pendant la lecture ; cause : chaque mot avait un calque pour l'effet 3D (12 232 sur Al-Baqara) ; désormais seuls les mots en mouvement (classes on et off) ; simulateur ralenti : 39 ms puis 2,7 ms par image ; plus d'écoute du toucher, seulement du défilement
+- Correction (étape 7, faite) : défilement saccadé sous le doigt pendant la lecture ; cause : chaque mot avait un calque pour l'effet 3D (12 232 sur Al-Baqara) ; désormais seuls les mots en mouvement (classes on et off) ; simulateur ralenti : 39 ms puis 2,7 ms par image ; plus d'écoute du toucher, seulement du défilement ; confirmé sur iPhone
 
 ## Backlog après V1
-- (vide)
+- Suivi mot à mot : 177 groupes de mots encore illuminés ensemble (voir R3)
+- Volant et autoradio Bluetooth : à tester dès qu'une voiture compatible est disponible (voir R10)
