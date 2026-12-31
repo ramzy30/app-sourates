@@ -106,5 +106,11 @@ await p.screenshot({path:T+'/barre.png'})})(),
 const jumps=await p.evaluate(async()=>{const c=document.createElement('style');c.textContent='html{overflow-anchor:none}';document.head.append(c);const f=()=>new Promise(requestAnimationFrame);let n=0;for(let i=0;i<120;i++){const e=[...document.querySelectorAll('.v')].find(x=>x.getBoundingClientRect().bottom>300),a=e.getBoundingClientRect().bottom,y=scrollY;scrollBy(0,-150);await f();await f();if(Math.abs(e.getBoundingClientRect().bottom-a-(y-scrollY))>2)n++}return n});ok('defilement vers le haut sans saut',jumps===0,jumps);
 await p.tap('#toggle');await w(1200);const at=async t=>{await p.evaluate(t=>{__a.currentTime=t},t);await w(250);return(await st(p)).on.join()};
 const got=[await at(27),await at(29.5),await at(32),await at(35)];ok('33:35 : un mot a la fois, reprise suivie',got.join('|')==='34:15|34:16|34:17|34:17',got.join('|'));
+ok('fluidite : calques reserves aux mots en mouvement',await p.evaluate(()=>[...document.querySelectorAll('.w')].filter(e=>getComputedStyle(e).position!=='static').length)<=6);
+})(),
+(async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await p.waitForSelector('.v');await opt(p,'rep',1);await p.tap('[data-v="0"] .n');await w(900);const top=v=>p.evaluate(v=>{const r=document.querySelector(`[data-v="${v}"]`).getBoundingClientRect();return r.top>=-5&&r.top<innerHeight*.6},v);
+await p.evaluate(()=>{__a.currentTime=20});await w(1300);const n=+(await st(p)).on[0].split(':')[0];ok('l ecran suit la lecture',n>1&&await top(n),n);
+await p.evaluate(()=>scrollTo(0,0));await w(1500);const y=await p.evaluate(()=>scrollY);await p.evaluate(()=>{__a.currentTime+=8});await w(1200);ok('mais pas si on vient de defiler',await p.evaluate(()=>scrollY)===y);
+ok('un seul mot en relief par ligne',await p.evaluate(()=>document.querySelectorAll('.ar .on').length)<=2)
 })()]);
 await b.close();console.log(bad?bad+' echecs':'TOUT OK');process.exit(bad)})()

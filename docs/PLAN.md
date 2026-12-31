@@ -1,5 +1,5 @@
 # Plan
-État : étape 7 en ligne (https://ramzy30.github.io/app-sourates/), défilement et suivi 33:35 corrigés, à confirmer sur iPhone ; validation finale attendue.
+État : étape 7 en ligne (https://ramzy30.github.io/app-sourates/) ; suivi 33:35 confirmé, fluidité du défilement corrigée, à confirmer sur iPhone ; validation finale attendue.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
@@ -86,7 +86,8 @@
 - Évolution (étape 7, faite avant la recette) : nouveau style ; nuit bleu pétrole, un seul accent ambré, police Manrope ; le mot récité s'avance et pivote en 3D en suivant la voix, la couleur passe comme une lumière ; mot entier animé, jamais lettre par lettre (ligatures) ; désactivé si l'iPhone demande moins d'animations
 - ffmpeg-skill (montage vidéo) : examiné sur demande, inutile ici
 - Correction (étape 7, faite) : sauts en remontant ; cause : hauteur des versets hors écran estimée (content-visibility), non compensée par Safari ; retiré ; l'écran ne suit plus la lecture si le verset lu n'est plus visible
-- Correction (étape 7, faite) : 33:35 Alafasy, deux mots illuminés ensemble 9 s puis « walhâfidhîna » dit deux fois ; champ r des données = mot dit une première fois avant reprise
+- Correction (étape 7, faite) : 33:35 Alafasy, deux mots illuminés ensemble 9 s puis « walhâfidhîna » dit deux fois ; champ r des données = mot dit une première fois avant reprise ; confirmé par l'utilisateur
+- Correction (étape 7, faite) : défilement saccadé sous le doigt pendant la lecture ; cause : chaque mot avait un calque pour l'effet 3D (12 232 sur Al-Baqara) ; désormais seuls les mots en mouvement (classes on et off) ; simulateur ralenti : 39 ms puis 2,7 ms par image ; plus d'écoute du toucher, seulement du défilement
 
 ## Backlog après V1
 - (vide)
