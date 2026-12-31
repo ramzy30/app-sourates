@@ -11,7 +11,7 @@ audio.preload = 'auto';
 const data = await (await fetch('data/1.json')).json();
 const verses = data.verses.map(v => ({ ...v, seg: v.t.alafasy }));
 const pcm = [];
-let mode = 'verse', rep = 0, sel = { v: 0, a: null, b: null }, pick = null;
+let mode = 'verse', rep = 0, sel = { v: 0, a: null, b: null }, pick = null, size = 1;
 let track = null, url = '', wanted = false, token = 0;
 
 // ---------- affichage ----------
@@ -63,17 +63,28 @@ function buttons() {
 const load = i => pcm[i] ??= decode(AUDIO + `001${String(verses[i].n).padStart(3, '0')}.mp3`)
   .then(d => (pcm[i].done = d)).catch(e => { pcm[i] = undefined; throw e; });
 
+const whole = i => ({ pcm: pcm[i].done, from: 0, to: 1e9, pause: PAUSE, verse: i, a: null, b: null });
+function words(v, a, b) {
+  const seg = verses[v].seg;
+  const x = seg.find(s => a < s[1]), y = seg.find(s => b < s[1]);
+  return { ...whole(v), a: Math.min(a, x[0]), b: Math.max(b, y[1] - 1),
+    from: x[0] ? x[2] / 1000 - PRE : 0, to: y === seg.at(-1) ? 1e9 : y[3] / 1000 + POST };
+}
+// Groupes de `size` mots, du mot `from` au mot `to` compris.
+function groups(v, from, to) {
+  const out = [];
+  for (let i = from; i <= to; i = out.at(-1).b + 1) out.push(words(v, i, Math.min(i + size - 1, to)));
+  return out;
+}
 function parts() {
-  const whole = i => ({ pcm: pcm[i].done, from: 0, to: 1e9, pause: PAUSE, verse: i, a: null, b: null });
-  let first = whole(sel.v);
-  if (sel.a !== null) {
-    const seg = verses[sel.v].seg;
-    const x = seg.find(s => sel.a < s[1]), y = seg.find(s => sel.b < s[1]);
-    first = { ...first, a: sel.a, b: sel.b, from: x[0] ? x[2] / 1000 - PRE : 0, to: y === seg.at(-1) ? 1e9 : y[3] / 1000 + POST };
-  }
-  if (!rep) return [first];
-  // Tout est assemblé d'avance : aucun JavaScript n'est nécessaire pour changer de verset, écran verrouillé.
-  return verses.flatMap((_, k) => Array(rep).fill(k ? whole((sel.v + k) % verses.length) : first));
+  const n = verses.length, last = v => verses[v].ar.length - 1;
+  const next = Array.from({ length: n - 1 }, (_, k) => (sel.v + k + 1) % n);
+  if (!rep) return [sel.a === null ? whole(sel.v) : words(sel.v, sel.a, sel.b)];
+  // Tout est assemblé d'avance : aucun JavaScript n'est nécessaire pour avancer, écran verrouillé.
+  const list = mode === 'words'
+    ? [...groups(sel.v, sel.a ?? 0, last(sel.v)), ...next.flatMap(v => groups(v, 0, last(v))), ...(sel.a ? groups(sel.v, 0, sel.a - 1) : [])]
+    : [sel.v, ...next].map(whole);
+  return list.flatMap(p => Array(rep).fill(p));
 }
 
 async function start() {
@@ -131,7 +142,7 @@ commands();
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
 // ---------- illumination (currentTime ne sert qu'à l'affichage) ----------
-let lit = null, now = null;
+let lit = null, now = null, step = null;
 function here() {
   if (!track) return null;
   const t = audio.currentTime;
@@ -153,11 +164,10 @@ function frame() {
   }
   lit?.spans.forEach(s => s.style.setProperty('--p', p.toFixed(3)));
   const v = h && !audio.paused ? h.verse : null;
+  const at = v === null ? null : `${v}:${h.a}`;
+  if (at !== step) { step = at; if (v !== null && rep && !pick) { sel = { v, a: h.a, b: h.b }; paint(); } }
   if (v !== now) { rows[now]?.box.classList.remove('now'); rows[v]?.box.classList.add('now'); now = v;
-    if (v !== null) {
-      if (rep && !pick) { sel = { v, a: h.a, b: h.b }; paint(); }
-      meta();
-    }
+    if (v !== null) meta();
   }
   if (!audio.paused && !document.hidden) requestAnimationFrame(frame);
 }
@@ -189,7 +199,7 @@ $('verses').addEventListener('click', e => {
   const span = e.target.closest('.w'); if (!span) return;
   const w = +span.dataset.w;
   if (!pick || pick.v !== v) { pick = { v, w }; paint(); return; }
-  sel = { v, a: Math.min(pick.w, w), b: Math.max(pick.w, w) }; pick = null;
+  sel = { v, a: Math.min(pick.w, w), b: Math.max(pick.w, w) }; size = sel.b - sel.a + 1; pick = null;
   paint(); start();
 });
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
@@ -200,9 +210,9 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
   if (chosen) start();
 });
 document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => {
-  const v = here()?.verse ?? sel.v;
+  const h = here();
   rep = +b.dataset.rep; pick = null;
-  if (v !== sel.v) sel = { v, a: null, b: null };
+  if (h && h.verse !== null) sel = { v: h.verse, a: h.a, b: h.b };
   paint(); if (!audio.paused) start(); else track = null;
 });
 $('toggle').onclick = toggle;
