@@ -55,6 +55,16 @@ label select{color:var(--ink);font-size:1rem}
 #d-passage{height:92dvh;max-height:none;overflow:hidden}
 #d-passage[open]{display:flex;flex-direction:column}
 .find{padding:1rem 1rem .75rem;outline:0}
+.find .seg{margin-bottom:.75rem}
+.find .seg:last-of-type:has(+[hidden]){margin:0}
+[hidden]{display:none!important}
+#act{display:block;width:calc(100% - 2rem);margin:1rem;padding:.75rem 1rem;min-height:3.5rem;border-radius:.75rem;background:var(--accent);color:var(--on);font-weight:600}
+#act:disabled{background:var(--bg);color:var(--soft);font-weight:400}
+#act-note{padding:0 1rem 1rem;color:var(--soft);font-size:.9375rem}
+.entry{display:flex;border-bottom:1px solid var(--line)}
+.entry .item{border:0;flex:1;min-width:0}
+.erase{min-width:4rem;font-size:1.5rem;color:var(--soft)}
+.erase.sure{font-size:1rem;font-weight:600;color:var(--ink);background:var(--bg);padding:0 1rem}
 #search{font:inherit;color:inherit;width:100%;min-height:3rem;border:1px solid var(--line);border-radius:.75rem;background:var(--bg);padding:0 1rem;-webkit-appearance:none;appearance:none}
 #search::placeholder{color:var(--soft);opacity:1}
 #scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;border-block:1px solid var(--line)}

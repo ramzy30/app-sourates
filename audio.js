@@ -2,7 +2,8 @@
 export const RATE = 44100;
 
 export async function decode(url) {
-  const r = await fetch(url);
+  const saved = 'caches' in globalThis && await caches.open('audio').then(c => c.match(url)).catch(() => null);
+  const r = saved || await fetch(url);
   if (!r.ok) throw new Error('audio ' + r.status);
   const buf = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await r.arrayBuffer());
   const out = new Float32Array(buf.getChannelData(0));
