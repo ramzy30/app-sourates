@@ -51,7 +51,7 @@
 - R5 Audio sans licence écrite : usage gratuit, non commercial, crédits ; à revoir avant toute monétisation
 - R6 levé sur Al-Fatiha : coupe au mot jugée bonne (marges 30 ms avant, 50 ms après, fondu 20 ms)
 - R7 Verset long (2:282 Husary, 260 s) : mémoire de l'iPhone à surveiller
-- R8 traité : piste assemblée limitée à 240 s, la suivante part sur l'événement ended ; à confirmer sur iPhone verrouillé avec une longue sourate
+- R8 à confirmer : piste assemblée limitée à 240 s, la suivante part sur l'événement ended ; ce changement de piste pourrait être refusé écran verrouillé
 
 - A1 Boucle de mots désactivée (verset entier à la place) : Alafasy 11:21, 37:152 ; Basit 5:89, 6:70, 15:5, 33:54, 37:23, 38:14 (passages non datés)
 - A2 Alafasy 37:152 : fichier audio recoupé depuis les horodatages, recalé de 12,69 s par estimation
@@ -63,7 +63,9 @@
 - Correction (étape 1, faite) : écran verrouillé, ±10 s au lieu de précédent/suivant ; cause : commandes déclarées avant la lecture, iOS remet ses boutons par défaut ; elles sont redéclarées à chaque démarrage
 - Correction (étape 1, faite) : « 3× puis suivant » ignoré en mode Mots ; désormais mot 3 fois, puis mot suivant 3 fois, etc. (groupe : groupes suivants de même taille, sans dépasser la fin du verset), jusqu'à la fin de la sourate
 - Évolution (étape 1, faite) : passer de Mots à Verset lance le verset du mot choisi
-- Correction bloquante (faite) : reprise muette après une pause écran verrouillé ; cause : iOS endort la page et coupe sa session audio dès que le son s'arrête ; remède : piste de silence pendant la pause (15 min max), reprise au même endroit
+- Correction bloquante (2e essai en ligne, à confirmer sur iPhone) : reprise muette après une pause écran verrouillé ; cause : iOS endort la page dès qu'aucun son ne joue ; 1er essai (changer de piste pendant la pause) en échec sur iPhone, sans doute parce qu'iOS refuse un changement de piste verrouillé ; 2e essai : seconde piste inaudible continue, 15 min max en pause ; si échec, s'arrêter et proposer 2 options
+- Journal technique provisoire en bas de page (à retirer à l'étape 7) : à demander en capture si un problème audio persiste
+- Demande : notification à chaque fin de travail, règle ajoutée à CLAUDE.md
 - Évolution (étape 3) : mode « lecture normale » en plus de « en boucle » et « 3× puis suivant »
 - Évolution (étape 3, au lieu de 4, car gênant dès maintenant) : sourate et récitateur toujours accessibles
 - Reprise à la réouverture : déjà prévue à l'étape 6

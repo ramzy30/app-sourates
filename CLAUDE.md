@@ -34,6 +34,7 @@ Mémoire du projet : ce fichier (règles) + docs/PLAN.md (état, décisions). Au
 - Une main ; zones tactiles 48 px min, 72 px en mode voiture. Ni décoration cliché ni animation gratuite.
 
 ## Étapes
+- Envoyer une notification (outil PushNotification) à chaque fois qu'un travail est fini ou qu'une réponse de l'utilisateur est attendue (demandé par lui).
 - Une étape à la fois. En fin d'étape : vérifier, commit, mise en ligne, plan à jour, 5 lignes max sur quoi tester avec un lien, dire ce qui n'a pas pu être vérifié, conseiller une nouvelle session, attendre le feu vert.
 - Étape 1 : si la boucle ne tient pas 5 min écran verrouillé sur son téléphone, stopper et proposer des options.
 

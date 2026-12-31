@@ -7,7 +7,7 @@ let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok ':'ECHEC',n,x)};
 async function page(scheme){const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true,colorScheme:scheme});const p=await c.newPage();
 p.on('pageerror',e=>ok('erreur page',false,e.message));p.on('console',m=>m.type()==='error'&&ok('console',false,m.text()));
 await p.route('https://everyayah.com/**',async r=>{await new Promise(z=>setTimeout(z,p.slow||0));r.fulfill({path:T+'/mp3/'+r.request().url().split('/').at(-2)+'/'+P.basename(r.request().url()),headers:{'access-control-allow-origin':'*'},contentType:'audio/mpeg'})});
-await p.addInitScript(()=>{const A=window.Audio;window.Audio=function(){const a=new A();window.__a=a;window.__seek=0;a.addEventListener('seeked',()=>window.__seek++);return a};window.__h={};const s=navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);navigator.mediaSession.setActionHandler=(k,f)=>{window.__h[k]=f;s(k,f)}});return p}
+await p.addInitScript(()=>{const A=window.Audio;window.Audio=function(u){const a=u?new A(u):new A();if(u){window.__s=a;return a}window.__a=a;window.__seek=0;a.addEventListener('seeked',()=>window.__seek++);return a};window.__h={};const s=navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);navigator.mediaSession.setActionHandler=(k,f)=>{window.__h[k]=f;s(k,f)}});return p}
 const st=p=>p.evaluate(()=>({t:__a.currentTime,d:__a.duration,p:__a.paused,l:__a.loop,s:__seek,h:document.getElementById('hint').textContent,on:[...document.querySelectorAll('.ar .on')].map(x=>x.parentNode.parentNode.dataset.v+':'+x.dataset.w)}));
 const w=ms=>new Promise(r=>setTimeout(r,ms));
 await Promise.all([(async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await w(1500);
@@ -34,9 +34,9 @@ await p.tap('[data-v="4"] .n');await w(300);await p.evaluate(()=>__h.nexttrack()
 await p.evaluate(()=>__h.pause());await w(200);ok('pause',(await st(p)).p);await p.evaluate(()=>__h.play());await w(300);ok('reprise',!(await st(p)).p);
 const hide=h=>p.evaluate(h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))},h);const title=()=>p.evaluate(()=>navigator.mediaSession.metadata.title);
 for(const c of['play','pause']){await hide(true);await w(700);const a=await st(p);await p.evaluate(()=>__h.pause());await w(1400);s=await st(p);
-ok('verrouille : pause silencieuse',!s.p&&s.d===20&&/^En pause/.test(await title())&&await p.evaluate(()=>navigator.mediaSession.playbackState)==='paused');
+ok('verrouille : pause, page eveillee',s.p&&s.d===a.d&&await p.evaluate(()=>!__s.paused)&&/^En pause/.test(await title())&&await p.evaluate(()=>navigator.mediaSession.playbackState)==='paused');
 await p.evaluate(c=>__h[c](),c);await w(300);s=await st(p);ok('verrouille : reprise au meme endroit par '+c,!s.p&&s.d===a.d&&s.l===a.l&&Math.abs(s.t-a.t-.3)<.25&&!/^En pause/.test(await title()),`${a.t} ${s.t}`);await hide(false)}
-await hide(true);await w(100);const z=await st(p);await p.evaluate(()=>{__h.pause();__h.pause()});await w(300);ok('double ordre pause : reste en pause',(await st(p)).d===20);await hide(false);await w(400);s=await st(p);ok('deverrouille : vraie pause, meme endroit',s.p&&s.d===z.d&&Math.abs(s.t-z.t)<.2,`${z.t} ${s.t}`);
+await hide(true);await w(100);const z=await st(p);await p.evaluate(()=>{__h.pause();__h.pause()});await w(300);ok('double ordre pause : reste en pause',(await st(p)).p);await hide(false);await w(400);s=await st(p);ok('deverrouille : vraie pause, meme endroit',s.p&&s.d===z.d&&Math.abs(s.t-z.t)<.2,`${z.t} ${s.t}`);
 await p.tap('#toggle');await w(300);ok('puis lecture',!(await st(p)).p);
 await p.tap('[data-rep="3"]');await w(700);s=await st(p);ok('3x assemble',!s.p&&s.d>150,`${s.d}`);
 await p.evaluate(()=>{__a.currentTime=3*(5.12+1)+3});await w(500);s=await st(p);ok('passe au verset suivant',s.on[0]?.startsWith('6:'),JSON.stringify(s.on));
