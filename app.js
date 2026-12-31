@@ -415,7 +415,8 @@ function frame() {
   const h = here(), p = h?.p.sel ? h.p : null;
   let word = null, fill = 0;
   if (p && !h.over) {
-    const s = seg(p.v).findLast(x => x[2] <= h.ms);
+    const first = p.a === null && verses[p.v].r?.[reciter]?.find(x => x[2] <= h.ms && h.ms < x[3] + 300); // mot dit une première fois avant d'être repris
+    const s = first || seg(p.v).findLast(x => x[2] <= h.ms);
     if (s && (p.a === null || (s[0] >= p.a && s[0] <= p.b))) { word = `${p.v}:${s[0]}`; fill = Math.min(1, (h.ms - s[2]) / (s[3] - s[2])); }
     if (word && word !== lit?.word) {
       lit?.spans.forEach(x => x.classList.remove('on'));
@@ -433,7 +434,9 @@ function frame() {
     if (v !== null) {
       meta(); car();
       // l'écran suit la lecture, sauf si la personne vient de le toucher
-      if (now !== null && !document.hidden && Date.now() - touched > 4000) show(v, !matchMedia('(prefers-reduced-motion: reduce)').matches);
+      // ou s'il est parti lire ailleurs : le verset précédent doit être encore visible
+      const last = rows[now]?.box.getBoundingClientRect();
+      if (last && last.bottom > 0 && last.top < innerHeight && !document.hidden && Date.now() - touched > 4000) show(v, !matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
     now = v;
   }
