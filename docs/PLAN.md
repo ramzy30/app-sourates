@@ -1,5 +1,5 @@
 # Plan
-État : étape 1 codée et testée en simulation (Chromium) ; reste le test sur iPhone, écran verrouillé.
+État : étape 1 en ligne (https://ramzy30.github.io/app-sourates/) et testée dans Chromium ; reste le test de l’utilisateur sur iPhone, écran verrouillé.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
