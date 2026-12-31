@@ -19,8 +19,8 @@
 ## Sources vérifiées (31/12/2026)
 - Arabe : tanzil.net, Uthmani, CC BY 3.0 ; copie fidèle seulement, mention et lien tanzil.net obligatoires ; 6236 versets comptés
 - Phonétique : tanzil.net/trans/en.transliteration, non commercial ; 6236 versets, 369 dont le nombre de mots diffère de l'arabe ; anglaise, aucune version française trouvée (QUL compris)
-- Français A : Rachid Maach, quranenc.com clé french_rashid v1.0.6 ; republication permise sans modification, avec source, éditeur, n° de version et mises à jour ; nombre de versets pas encore compté
-- Français B : Hamidullah, tanzil.net/trans/fr.hamidullah, non commercial ; absente de la liste actuelle de l'API QuranEnc
+- Français A : Rachid Maach, quranenc.com clé french_rashid v1.0.6 ; republication permise sans modification, avec source, éditeur, n° de version et mises à jour ; 6236 versets, aucun vide ; 1330 ont des notes, à garder accessibles (suppression interdite)
+- Français B : Hamidullah, tanzil.net/trans/fr.hamidullah, non commercial ; 6236 versets ; absente de la liste actuelle de l'API QuranEnc
 - Horodatages : cpfair/quran-align, release 2016-11-24, CC BY 4.0 ; 3 récitateurs, 6236 versets chacun ; README : écart moyen < 73 ms avec une autre source
 - Audio : everyayah.com/data/{Alafasy_128kbps, Abdul_Basit_Murattal_64kbps, Husary_64kbps}/SSSVVV.mp3, un fichier par verset, CORS ouvert (*) ; AUCUNE licence affichée
 - Police : Amiri Quran, OFL-1.1 (npm @fontsource/amiri-quran), rendu à valider avec le texte Tanzil
