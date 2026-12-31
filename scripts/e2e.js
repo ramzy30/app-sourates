@@ -32,6 +32,12 @@ await p.tap('[data-mode=words]');await p.tap('[data-v="1"] .ar .w >> nth=0');awa
 ok('titre et commandes',await p.evaluate(()=>navigator.mediaSession.metadata.title==='Al-Faatiha, verset 2'&&!!__h.nexttrack&&!!__h.previoustrack&&!__h.seekforward&&!__h.seekbackward));
 await p.tap('[data-v="4"] .n');await w(300);await p.evaluate(()=>__h.nexttrack());await w(500);s=await st(p);ok('suivant (volant)',!s.p&&s.h.startsWith('Verset 6'),s.h);
 await p.evaluate(()=>__h.pause());await w(200);ok('pause',(await st(p)).p);await p.evaluate(()=>__h.play());await w(300);ok('reprise',!(await st(p)).p);
+const hide=h=>p.evaluate(h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))},h);const title=()=>p.evaluate(()=>navigator.mediaSession.metadata.title);
+for(const c of['play','pause']){await hide(true);await w(700);const a=await st(p);await p.evaluate(()=>__h.pause());await w(1400);s=await st(p);
+ok('verrouille : pause silencieuse',!s.p&&s.d===20&&/^En pause/.test(await title())&&await p.evaluate(()=>navigator.mediaSession.playbackState)==='paused');
+await p.evaluate(c=>__h[c](),c);await w(300);s=await st(p);ok('verrouille : reprise au meme endroit par '+c,!s.p&&s.d===a.d&&s.l===a.l&&Math.abs(s.t-a.t-.3)<.25&&!/^En pause/.test(await title()),`${a.t} ${s.t}`);await hide(false)}
+await hide(true);await w(100);const z=await st(p);await p.evaluate(()=>{__h.pause();__h.pause()});await w(300);ok('double ordre pause : reste en pause',(await st(p)).d===20);await hide(false);await w(400);s=await st(p);ok('deverrouille : vraie pause, meme endroit',s.p&&s.d===z.d&&Math.abs(s.t-z.t)<.2,`${z.t} ${s.t}`);
+await p.tap('#toggle');await w(300);ok('puis lecture',!(await st(p)).p);
 await p.tap('[data-rep="3"]');await w(700);s=await st(p);ok('3x assemble',!s.p&&s.d>150,`${s.d}`);
 await p.evaluate(()=>{__a.currentTime=3*(5.12+1)+3});await w(500);s=await st(p);ok('passe au verset suivant',s.on[0]?.startsWith('6:'),JSON.stringify(s.on));
 await p.tap('#next');await w(500);s=await st(p);ok('suivant en 3x',s.h==='Verset 1',s.h);

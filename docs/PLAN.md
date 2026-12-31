@@ -1,14 +1,14 @@
 # Plan
-État : étape 2 terminée et en ligne (https://ramzy30.github.io/app-sourates/) ; test de l'utilisateur attendu, puis feu vert pour l'étape 3.
+État : étape 2 en ligne (https://ramzy30.github.io/app-sourates/) ; correction de la reprise après pause écran verrouillé à confirmer sur iPhone ; feu vert attendu pour l'étape 3.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
 - [x] 1 Preuve : Al-Fatiha, Alafasy, boucle verset et mots, mot illuminé, en ligne ; réussie si 5 min écran verrouillé, dans Safari ET depuis l'écran d'accueil
 - [x] 2 Données : 114 sourates, 6236 versets, 3 récitateurs, tests au vert
-- [ ] 3 Lecteur : sélection, réglages, 3 lignes, illumination
+- [ ] 3 Lecteur : sélection, plage de versets, réglages, 3 lignes, illumination ; + lecture normale sans répétition (verset après verset) ; + sourate et récitateur accessibles sans remonter en haut
 - [ ] 4 Design, liste, recherche
 - [ ] 5 Mode voiture et Bluetooth
-- [ ] 6 Hors ligne, reprise, favoris
+- [ ] 6 Hors ligne, favoris, reprise (à la réouverture : même sourate, récitateur, passage et réglages)
 - [ ] 7 Recette finale
 
 ## Questions ouvertes
@@ -63,6 +63,10 @@
 - Correction (étape 1, faite) : écran verrouillé, ±10 s au lieu de précédent/suivant ; cause : commandes déclarées avant la lecture, iOS remet ses boutons par défaut ; elles sont redéclarées à chaque démarrage
 - Correction (étape 1, faite) : « 3× puis suivant » ignoré en mode Mots ; désormais mot 3 fois, puis mot suivant 3 fois, etc. (groupe : groupes suivants de même taille, sans dépasser la fin du verset), jusqu'à la fin de la sourate
 - Évolution (étape 1, faite) : passer de Mots à Verset lance le verset du mot choisi
+- Correction bloquante (faite) : reprise muette après une pause écran verrouillé ; cause : iOS endort la page et coupe sa session audio dès que le son s'arrête ; remède : piste de silence pendant la pause (15 min max), reprise au même endroit
+- Évolution (étape 3) : mode « lecture normale » en plus de « en boucle » et « 3× puis suivant »
+- Évolution (étape 3, au lieu de 4, car gênant dès maintenant) : sourate et récitateur toujours accessibles
+- Reprise à la réouverture : déjà prévue à l'étape 6
 
 ## Backlog après V1
 - (vide)
