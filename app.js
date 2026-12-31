@@ -348,7 +348,17 @@ async function start(from) {
   meta(); paint(); play();
   prepare(need);
 }
+// Le mode « playback » et le signal d'éveil gardent le son pour la récitation : la dictée du clavier est alors coupée aussitôt.
+function session(type) { if (navigator.audioSession) navigator.audioSession.type = type; }
+let held = false; // récitation suspendue pendant la recherche, à reprendre si rien d'autre n'est choisi
+function yieldSound() {
+  const on = playing();
+  stop(); held = on;
+  clearTimeout(rest); awake.suspend().catch(() => {});
+  session('auto');
+}
 function hush() {
+  held = false; session('playback');
   setTrack(buildTrack([{ pcm: new Float32Array(22050), from: 0, to: 1, pause: 0, sel: null }]), true);
   awake.resume().catch(() => {});
   audio.play().catch(() => {});
@@ -377,18 +387,18 @@ audio.addEventListener('ended', () => {
   stop(); paint();
 });
 function play() {
-  wanted = true;
+  wanted = true; held = false; session('playback');
   clearTimeout(rest);
   if (awake.state !== 'running') awake.resume().catch(() => {});
   audio.play().catch(e => { if (e.name !== 'AbortError') { wanted = false; buttons(); say('Touche Lecture pour lancer le son'); } });
 }
 function stop() {
-  wanted = false;
+  wanted = false; held = false;
   audio.pause();
   doze();
 }
 // Vaut aussi quand iOS coupe le son lui-même (appel, Bluetooth perdu) : le signal d'éveil ne doit jamais rester sans fin.
-function doze() { clearTimeout(rest); rest = setTimeout(() => awake.suspend(), REST); }
+function doze() { clearTimeout(rest); if (awake.state === 'running') rest = setTimeout(() => awake.suspend(), REST); }
 
 // Si plus aucun son ne joue écran verrouillé, iOS endort la page et « reprendre » reste muet.
 // Un signal inaudible (Web Audio) tourne donc avec la récitation et continue un moment pendant les pauses.
@@ -431,7 +441,7 @@ function commands() {
   for (const [a, f] of [['play', resume], ['pause', stop], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { on(a, null); on(a, f); }
 }
 commands();
-if (navigator.audioSession) navigator.audioSession.type = 'playback';
+session('playback');
 
 // ---------- illumination (currentTime ne sert qu'à l'affichage) ----------
 let lit = null, now = null, step = null, touched = 0;
@@ -560,6 +570,8 @@ for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
 };
 for (const d of document.querySelectorAll('dialog:not(#car)')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; list(); $('scroll').scrollTop = 0; };
+$('search').onfocus = yieldSound;
+$('d-passage').addEventListener('close', () => { if (held) resume(); });
 $('search').oninput = () => { list(); $('scroll').scrollTop = 0; };
 $('search').onkeydown = e => { if (e.key === 'Enter') { $('search').blur(); if ($('list').children.length === 1) $('list').firstChild.click(); } };
 $('list').onclick = async e => {
@@ -571,7 +583,7 @@ $('list').onclick = async e => {
 };
 $('jump').onchange = () => { $('d-passage').close(); jump(+$('jump').value); };
 function jump(v) { // va au verset, et le lit si le son tournait
-  const on = playing();
+  const on = playing() || held;
   size = 1; sel = S(v); pick = null; track = null;
   paint(); show(sel.v); if (on) start(); else audio.removeAttribute('src');
 }
