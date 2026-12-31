@@ -2,6 +2,8 @@
 Aucun texte n'est écrit ici : seulement du découpage en mots et des conversions d'orthographe."""
 import functools, difflib, io, json, os, re, subprocess, sys, tarfile, zipfile
 import xml.etree.ElementTree as ET
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from phonetics import compare, plain
 
 CACHE = sys.argv[1]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -143,6 +145,9 @@ split_path = os.path.join(HERE, 'splits.json')
 SPLITS = json.load(open(split_path)) if os.path.exists(split_path) else {'parts': {}, 'twice': {}}
 BADAMA = {(2, 181), (8, 6), (13, 37)}
 
+fix_path = os.path.join(HERE, 'phonetic_fixes.json')
+FIXES = set(json.load(open(fix_path))) if os.path.exists(fix_path) else set()
+ph_raw = {}
 log = {}
 def report(kind, key, who): log.setdefault((kind, who), set()).add(key)
 
@@ -168,6 +173,11 @@ for s in range(1, 115):
             if (p, q) != (1, 1): report(f'{p} mot(s) arabe(s) pour {q} phonétique(s)', k, 'texte')
             if likeness(''.join(words[a:a + p]), latin[l:l + q]) < 0.6: report('phonétique éloignée de l’arabe', k, 'texte')
             a += p; l += q
+        ph_raw[f'{s}:{n}'] = v['ph'][:]
+        for w, a in enumerate(v['ar']):  # contrôle contre l'arabe (scripts/check_phonetics.py)
+            sure, good, *_ = compare(a, v['ph'][w], w == len(v['ar']) - 1)
+            if sure is None: sure = good if f'{s}:{n}:{w}' in FIXES else plain(v['ph'][w])
+            v['ph'][w] = sure
         v['fr'] = fr[n]['translation']
         if (fr[n].get('footnotes') or '').strip(): v['no'] = fr[n]['footnotes']
         v['t'] = {}
@@ -191,6 +201,7 @@ for s in range(1, 115):
     if basmala: data['basmala'] = basmala
     json.dump(data, open(os.path.join(OUT, f'{s}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     index.append({'n': s, 'ar': m.get('name'), 'ph': m.get('tname'), 'alt': names[s]['transliteration'], 'fr': names[s]['translation'], 'v': len(verses)})
+json.dump(ph_raw, open(os.path.join(CACHE, 'ph_raw.json'), 'w'), ensure_ascii=False)
 json.dump(index, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(index), 'sourates', sum(i['v'] for i in index), 'versets')
 for (kind, who), ks in sorted(log.items()): print(f'{who:8} {len(ks):5} {kind} : ' + ' '.join(f'{a}:{b}' for a, b in sorted(ks)[:6]))

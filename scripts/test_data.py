@@ -24,6 +24,10 @@ for i in index:
         if len(v['ph']) != N: err.append(k + ' phonétique')
         if not v['fr'].strip() or not all(w.strip() for w in v['ar'] + v['ph']): err.append(k + ' vide')
         if re.search(r'[<>A-Z\x00-\x1f]', ' '.join(v['ph'])): err.append(k + ' phonétique : signe parasite')
+        if re.search('o(?![uû])', ' '.join(v['ph'])): err.append(k + ' phonétique : o isolé')
+        for a, p in zip(v['ar'], v['ph']):
+            if re.search('ل[\u0650\u0651]*ل[\u064e\u0651]{2}ه[\u064e-\u0650]?[^\u0621-\u064a]*$', a) and not re.search('llâh', p): err.append(k + ' phonétique : Allâh')
+            if a.count('ع') + len(re.findall('(?<!^)ع[\u064b-\u0650]?\u0651', a)) != p.count('‘'): err.append(k + ' phonétique : ‘ayn')
         if set(v['t']) != R: err.append(k + ' récitateur')
         for r, seg in v['t'].items():
             if [x for a, b, *_ in seg for x in range(a, b)] != list(range(N)): err.append(f'{k} {r} mots')

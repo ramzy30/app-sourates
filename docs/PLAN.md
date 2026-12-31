@@ -1,5 +1,5 @@
 # Plan
-État : V1 terminée et validée par l'utilisateur le 31/12/2026, en ligne (https://ramzy30.github.io/app-sourates/). Prochaines demandes : corrections, ou évolutions du backlog.
+État : phonétique contrôlée et corrigée, en ligne, à confirmer par l'utilisateur ; V1 terminée et validée par l'utilisateur le 31/12/2026, en ligne (https://ramzy30.github.io/app-sourates/). Prochaines demandes : corrections, ou évolutions du backlog.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
@@ -65,7 +65,7 @@
 
 - A1 Boucle de mots désactivée (verset entier à la place) : Alafasy 11:21, 37:152 ; Basit 5:89, 6:70, 15:5, 33:54, 37:23, 38:14 (passages non datés)
 - A2 Alafasy 37:152 : fichier audio recoupé depuis les horodatages, recalé de 12,69 s par estimation
-- A3 Phonétique, défauts de la source Tanzil laissés tels quels : 30:28 « mi », 28:29 deux mots collés, 114:6 espace en trop ; la hamza n'y est pas notée
+- A3 levé : phonétique contrôlée mot à mot (scripts/phonetics.py et check_phonetics.py) contre l'arabe voyellé, puis Quran.com (comparaison seulement, rien n'en est copié) ; mot corrigé, toujours tiré de l'arabe, seulement si les deux contredisent Tanzil : 123 coquilles (phonetic_fixes.json) ; écriture précisée : hamza ’, ‘ayn ‘, « o » de Tanzil en « ou », hou/hi allongés, tiret entre s-h, t-h, d-h, k-h ; 180 écarts mineurs laissés comme Tanzil ; pas de relecture humaine
 - A4 « ba'da ma » (2:181, 8:6, 13:37) et 28:29 : deux mots arabes illuminés ensemble, sinon tout le verset se décalait
 
 ## Demandes en cours de route
