@@ -1,11 +1,11 @@
 # Plan
-État : étape 3 en ligne (https://ramzy30.github.io/app-sourates/), à valider sur iPhone ; feu vert attendu pour l'étape 4.
+État : étape 4 en ligne (https://ramzy30.github.io/app-sourates/), à valider sur iPhone ; feu vert attendu pour l'étape 5.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
 - [x] 1 Preuve : Al-Fatiha, Alafasy, boucle verset et mots, mot illuminé, en ligne ; réussie si 5 min écran verrouillé, dans Safari ET depuis l'écran d'accueil
 - [x] 2 Données : 114 sourates, 6236 versets, 3 récitateurs, tests au vert
-- [ ] 3 Lecteur : sélection, plage de versets, réglages, 3 lignes, illumination ; + lecture normale sans répétition (verset après verset) ; + sourate et récitateur accessibles sans remonter en haut
+- [x] 3 Lecteur : sélection, plage de versets, réglages, 3 lignes, illumination ; + lecture normale sans répétition (verset après verset) ; + sourate et récitateur accessibles sans remonter en haut ; validé par l'utilisateur
 - [ ] 4 Design, liste, recherche
 - [ ] 5 Mode voiture et Bluetooth
 - [ ] 6 Hors ligne, favoris, reprise (à la réouverture : même sourate, récitateur, passage et réglages)
@@ -22,6 +22,7 @@
 - Horodatages : cpfair/quran-align, release 2016-11-24, CC BY 4.0 ; 3 récitateurs, 6236 versets chacun ; README : écart moyen < 73 ms avec une autre source
 - Audio : everyayah.com/data/{Alafasy_128kbps, Abdul_Basit_Murattal_64kbps, Husary_64kbps}/SSSVVV.mp3, un fichier par verset, CORS ouvert (*) ; AUCUNE licence affichée
 - Police : Amiri Quran, OFL-1.1 (npm @fontsource/amiri-quran), rendu à valider avec le texte Tanzil
+- Noms français des sourates : npm quran-cloud 1.0.0, CC BY-SA 4.0 ; identiques à Quran.com (comparés le 31/12/2026) ; quran-meta (MIT) écarté : noms douteux (107 « L'ustensile »)
 - Écarté : API Quran.com ; conservation limitée à 1 semaine par défaut (lu via recherche, page non ouverte) ; horodatages identiques à quran-align (376 versets testés par récitateur)
 - Écarté : QUL ; licence des horodatages non précisée
 - Réserve : QUA (QUD-Technologies) ; mots, lettres et répétitions, mais republication interdite, donc incompatible a priori avec un dépôt public
@@ -39,7 +40,7 @@
 - Code : site/ (page sans compilation ; audio.js fabrique la piste, app.js l'interface), scripts/import.py, test_data.py, e2e.js
 - « 3× puis suivant » : toute la suite de versets est une seule piste WAV en boucle native, aucun JavaScript pour enchaîner
 - Données : site/data/N.json (ar, ph, fr, no = notes, t = [mot début, mot fin, ms, ms], x = récitateurs sans boucle de mots, e = parole après le dernier mot) ; durations.json et repeats.json servent à l'import et aux tests
-- Listes sourate et récitateur provisoires, refaites à l'étape 4
+- Étape 4 : panneau unique (recherche, 114 sourates, récitateur, verset) ; recherche tolérante (site/search.js, test : scripts/search_test.mjs), accepte aussi « 2:255 » et « baqara 255 »
 - Étape 1 : pause fixe de 1 s ; réglages complets à l'étape 3 ; compte rendu affiché au retour après plus de 20 s d'écran éteint
 - Étape 3 : répétitions 1× (lecture normale, s'arrête en fin de sourate), 3, 5, 10, ∞ ; après 3/5/10 : suivant ou arrêt ; pause 0 à 5 s, jamais entre les versets d'une plage ni en lecture normale ; vitesse par playbackRate, pause corrigée en vraies secondes ; panneaux en bas pour sourate, verset, récitateur ; réglages non mémorisés avant l'étape 6
 - Notes du traducteur affichées sous le verset, repliées (la licence interdit de les supprimer)
@@ -52,7 +53,7 @@
 - R5 Audio sans licence écrite : usage gratuit, non commercial, crédits ; à revoir avant toute monétisation
 - R6 levé sur Al-Fatiha : coupe au mot jugée bonne (marges 30 ms avant, 50 ms après, fondu 20 ms)
 - R7 Verset long (2:282 Husary, 260 s) : mémoire de l'iPhone à surveiller
-- R8 à confirmer : piste assemblée limitée à 240 s, la suivante part sur l'événement ended ; ce changement de piste pourrait être refusé écran verrouillé
+- R8 à confirmer : piste assemblée limitée à 240 s, la suivante part sur l'événement ended ; ce changement de piste pourrait être refusé écran verrouillé ; étape 3 jugée parfaite, mais ce point précis n'a pas été confirmé explicitement
 
 - A1 Boucle de mots désactivée (verset entier à la place) : Alafasy 11:21, 37:152 ; Basit 5:89, 6:70, 15:5, 33:54, 37:23, 38:14 (passages non datés)
 - A2 Alafasy 37:152 : fichier audio recoupé depuis les horodatages, recalé de 12,69 s par estimation
@@ -72,6 +73,7 @@
 - Évolution (étape 3) : mode « lecture normale » en plus de « en boucle » et « 3× puis suivant » (fait)
 - Évolution (étape 3, au lieu de 4, car gênant dès maintenant) : sourate et récitateur toujours accessibles (fait)
 - Reprise à la réouverture : déjà prévue à l'étape 6
+- Évolution (étape 4, faite) : thème sombre par défaut, même si le téléphone est en clair ; choix Sombre/Clair dans Aa, mémorisé
 
 ## Backlog après V1
 - (vide)

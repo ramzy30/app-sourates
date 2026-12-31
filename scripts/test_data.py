@@ -10,7 +10,7 @@ length = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 err, verses, words, off = [], 0, 0, {r: 0 for r in R}
 load = lambda f: json.load(open(os.path.join(D, f), encoding='utf-8'))
 index = load('index.json')
-if [i['n'] for i in index] != list(range(1, 115)) or not all(i['ar'] and i['ph'] for i in index): err.append('index')
+if [i['n'] for i in index] != list(range(1, 115)) or not all(i['ar'] and i['ph'] and i['alt'] and i['fr'] for i in index): err.append('index')
 for i in index:
     s = i['n']; d = load(f'{s}.json')
     fr = {int(v['aya']): v for v in json.load(open(os.path.join(C, f'fr{s}.json')))['result']}

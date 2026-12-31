@@ -6,11 +6,11 @@ let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok ':'ECHEC',n,x)};
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=user-gesture-required']});
 async function page(scheme){const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true,colorScheme:scheme});const p=await c.newPage();p.setDefaultTimeout(4000);
 p.on('pageerror',e=>ok('erreur page',false,e.message));p.on('console',m=>m.type()==='error'&&ok('console',false,m.text()));
-await p.route('https://everyayah.com/**',async r=>{await new Promise(z=>setTimeout(z,p.slow||0));r.fulfill({path:T+'/mp3/'+r.request().url().split('/').at(-2)+'/'+P.basename(r.request().url()),headers:{'access-control-allow-origin':'*'},contentType:'audio/mpeg'})});
+await p.route('https://everyayah.com/**',async r=>{await new Promise(z=>setTimeout(z,p.slow||0));const f=T+'/mp3/'+r.request().url().split('/').at(-2)+'/'+P.basename(r.request().url());if(!fs.existsSync(f))return r.fulfill({status:200,headers:{'access-control-allow-origin':'*'},body:''});r.fulfill({path:f,headers:{'access-control-allow-origin':'*'},contentType:'audio/mpeg'})});
 await p.addInitScript(()=>{const A=window.Audio;window.Audio=function(u){const a=u?new A(u):new A();if(u){window.__s=a;return a}window.__a=a;window.__seek=0;a.addEventListener('seeked',()=>window.__seek++);return a};window.__h={};const C=window.AudioContext;window.AudioContext=function(){return window.__c=new C()};const s=navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);navigator.mediaSession.setActionHandler=(k,f)=>{window.__h[k]=f;s(k,f)}});return p}
 const st=p=>p.evaluate(()=>({t:__a.currentTime,d:__a.duration,p:__a.paused,l:__a.loop,s:__seek,h:document.getElementById('hint').textContent,on:[...document.querySelectorAll('.ar .on')].map(x=>x.parentNode.parentNode.dataset.v+':'+x.dataset.w)}));
 const opt=async(p,k,v)=>{await p.tap(k==='ph'||k==='fr'?'[data-open=d-view]':'#repeat');await p.tap(`[data-set=${k}][data-value="${v}"]`);await p.tap('dialog[open] [data-close]')};
-const choose=async(p,k,v)=>{await p.tap('#passage');await p.selectOption(k,v);await p.tap('dialog[open] [data-close]')};
+const choose=async(p,k,v)=>{await p.tap('#passage');if(k==='#sura'){await p.fill('#search',v+':');await p.tap(`[data-sura="${v}"]`)}else{await p.tap(`[data-reciter=${v}]`);await p.tap('dialog[open] [data-close]')}};
 const w=ms=>new Promise(r=>setTimeout(r,ms));
 await Promise.all([(async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await w(1500);
 await p.tap('[data-v="3"] .n');await w(1200);let s=await st(p);ok('verset 4 lu',!s.p&&s.l&&s.on[0]?.startsWith('3:'),JSON.stringify(s));
@@ -44,7 +44,7 @@ await opt(p,'rep',3);await w(700);s=await st(p);ok('3x assemble',!s.p&&s.d>150,`
 await p.evaluate(()=>{__a.currentTime=3*(5.12+1)+3});await w(500);s=await st(p);ok('passe au verset suivant',s.on[0]?.startsWith('6:'),JSON.stringify(s.on));
 await p.tap('#next');await w(500);s=await st(p);ok('suivant en 3x',s.h.startsWith('Verset 1'),s.h);
 const o=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,[...document.querySelectorAll('button,summary')].filter(x=>{const r=x.getBoundingClientRect();return r.width&&(r.height<48||r.width<48)}).length]);ok('mise en page',o[0]<=o[1]&&!o[2],o)})(),
-(async()=>{const p=await page('dark');p.slow=1500;await p.goto('http://localhost:8123/');await p.tap('[data-v="0"] .fr');await w(300);let s=await st(p);ok('attente chargement',/Chargement/.test(s.h)&&!s.p);await w(3000);s=await st(p);ok('demarre apres chargement',!s.p&&s.d>6,JSON.stringify(s));await p.screenshot({path:T+'/dark.png'})})(),
+(async()=>{const p=await page('light');p.slow=1500;await p.goto('http://localhost:8123/');await p.tap('[data-v="0"] .fr');await w(300);let s=await st(p);ok('attente chargement',/Chargement/.test(s.h)&&!s.p);await w(3000);s=await st(p);ok('demarre apres chargement',!s.p&&s.d>6,JSON.stringify(s));await p.screenshot({path:T+'/dark.png'})})(),
 (async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await p.waitForSelector('.v');
 await p.tap('[data-v="5"] .n');await w(900);await choose(p,'#reciter','husary');await w(1200);let s=await st(p);
 ok('changer de recitateur garde le passage',!s.p&&s.h==='Verset 6'&&Math.abs(s.d-5.71)>.3,JSON.stringify(s));
@@ -75,7 +75,14 @@ await p.evaluate(()=>{__a.currentTime=__a.duration-.3});await w(900);s=await st(
 await p.tap('#repeat');await w(300);await p.screenshot({path:T+'/d-repeat.png'});const small=()=>p.evaluate(()=>[...document.querySelectorAll('dialog[open] button,dialog[open] select')].filter(x=>{const r=x.getBoundingClientRect();return r.height<48||r.width<44}).length);
 ok('reglages : tailles',!await small());await p.tap('#d-repeat [data-close]');
 await opt(p,'ph',0);await opt(p,'fr',0);ok('lignes masquees',await p.evaluate(()=>[...document.querySelectorAll('.ph,.fr')].every(x=>!x.offsetHeight)&&document.querySelector('.ar').offsetHeight>0));await p.screenshot({path:T+'/masque.png'});await opt(p,'ph',1);await opt(p,'fr',1);
-await choose(p,'#reciter','basit');await choose(p,'#sura','2');await w(1500);await p.tap('#passage');await w(300);await p.screenshot({path:T+'/d-passage.png'});await p.selectOption('#jump','99');await p.tap('#d-passage [data-close]');await w(400);
+await choose(p,'#reciter','basit');await choose(p,'#sura','2');await w(1500);await p.tap('#passage');await w(300);await p.screenshot({path:T+'/d-passage.png'});await p.selectOption('#jump','99');await w(400);
 s=await st(p);ok('aller au verset 100',s.h==='Verset 100'&&await p.evaluate(()=>{const r=document.querySelector('[data-v="99"]').getBoundingClientRect();return r.top>=-1&&r.top<innerHeight*.6})&&s.p,s.h);
-ok('barre toujours visible',await p.evaluate(()=>{const r=document.getElementById('passage').getBoundingClientRect();return r.top>0&&r.bottom<innerHeight}));await p.screenshot({path:T+'/v100.png'})})()]);
+ok('barre toujours visible',await p.evaluate(()=>{const r=document.getElementById('passage').getBoundingClientRect();return r.top>0&&r.bottom<innerHeight}));await p.screenshot({path:T+'/v100.png'})})(),
+(async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await p.waitForSelector('.v');const th=()=>p.evaluate(()=>[document.documentElement.dataset.theme,getComputedStyle(document.body).backgroundColor].join());
+ok('sombre par defaut, meme si le telephone est en clair',await th()==='dark,rgb(16, 20, 21)',await th());
+await p.tap('#passage');await w(300);ok('liste : 114, clavier ferme',await p.evaluate(()=>document.querySelectorAll('.item').length===114&&document.activeElement.id!=='search'));await p.screenshot({path:T+'/liste.png'});
+await p.fill('#search','baqara 255');await w(100);await p.screenshot({path:T+'/recherche.png'});await p.tap('.item');await w(700);ok('recherche baqara 255 : ouvre le verset',(await st(p)).h==='Verset 255'&&await p.evaluate(()=>document.querySelectorAll('.v').length===286&&!document.querySelector('dialog[open]')));
+await p.tap('#passage');await w(200);ok('sourate en cours visible dans la liste',await p.evaluate(()=>{const c=document.querySelector('[aria-current=true]').getBoundingClientRect(),z=document.getElementById('scroll').getBoundingClientRect();return c.top>=z.top&&c.bottom<=z.bottom}));
+await p.fill('#search','xbxb');ok('aucun resultat',await p.isVisible('#none'));await p.tap('dialog[open] [data-close]');
+await p.tap('[data-open=d-view]');await p.tap('[data-theme-set=light]');await w(200);await p.screenshot({path:T+'/vue.png'});await p.reload();await p.waitForSelector('.v');ok('theme clair garde a la reouverture',await th()==='light,rgb(246, 247, 247)',await th());await p.screenshot({path:T+'/clair.png'})})()]);
 await b.close();console.log(bad?bad+' echecs':'TOUT OK');process.exit(bad)})()

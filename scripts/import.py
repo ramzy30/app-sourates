@@ -1,6 +1,6 @@
 """Importe textes et horodatages des 114 sourates depuis les sources du plan. Usage : python3 -I scripts/import.py CACHE
 Aucun texte n'est écrit ici : seulement du découpage en mots et des conversions d'orthographe."""
-import functools, difflib, io, json, os, re, subprocess, sys, zipfile
+import functools, difflib, io, json, os, re, subprocess, sys, tarfile, zipfile
 import xml.etree.ElementTree as ET
 
 CACHE = sys.argv[1]
@@ -127,6 +127,9 @@ def clean_times(seg, units, words, key, reciter, report):
 ar = lines(get('uthmani.txt', TANZIL))
 ph = lines(get('translit.txt', 'https://tanzil.net/trans/en.transliteration'))
 meta = {int(s.get('index')): s for s in ET.fromstring(get('meta.xml', 'https://tanzil.net/res/text/metadata/quran-data.xml')).iter('sura')}
+# Noms français des sourates : npm quran-cloud (CC BY-SA 4.0), identiques à ceux de Quran.com au 31/12/2026.
+with tarfile.open(fileobj=io.BytesIO(get('names.tgz', 'https://registry.npmjs.org/quran-cloud/-/quran-cloud-1.0.0.tgz'))) as tf:
+    names = {c['id']: c for c in json.load(tf.extractfile('package/dist/chapters/fr/index.json'))}
 zf = zipfile.ZipFile(io.BytesIO(get('align.zip', ALIGN)))
 times = {}
 for key, folder in RECITERS.items():
@@ -181,7 +184,7 @@ for s in range(1, 115):
     data = {'sura': s, 'verses': verses, 'notice': 'Tanzil Quran Text, Copyright (C) 2007-2021 Tanzil Project, CC BY 3.0, tanzil.net'}
     if basmala: data['basmala'] = basmala
     json.dump(data, open(os.path.join(OUT, f'{s}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    index.append({'n': s, 'ar': m.get('name'), 'ph': m.get('tname'), 'v': len(verses)})
+    index.append({'n': s, 'ar': m.get('name'), 'ph': m.get('tname'), 'alt': names[s]['transliteration'], 'fr': names[s]['translation'], 'v': len(verses)})
 json.dump(index, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(index), 'sourates', sum(i['v'] for i in index), 'versets')
 for (kind, who), ks in sorted(log.items()): print(f'{who:8} {len(ks):5} {kind} : ' + ' '.join(f'{a}:{b}' for a, b in sorted(ks)[:6]))

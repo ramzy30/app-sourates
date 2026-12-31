@@ -9,13 +9,16 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Sourates">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f7">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101415">
+<meta name="theme-color" content="#101415">
+<script>
+function setTheme(t) { document.documentElement.dataset.theme = t; document.querySelector('[name=theme-color]').content = t === 'light' ? '#f6f7f7' : '#101415'; }
+try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { setTheme('dark'); }
+</script>
 <link rel="preload" href="fonts/amiri-quran-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1 id="title"></h1><p id="basmala" lang="ar" hidden></p></header>
+<header><h1 id="title"></h1><p id="subtitle"></p><p id="basmala" lang="ar" hidden></p></header>
 <p id="report" role="status" hidden></p>
 <main id="verses"></main>
 <footer><p id="sources"></p><details><summary>Journal technique</summary><pre id="journal"></pre></details></footer>
@@ -32,12 +35,14 @@
     <button data-open="d-view" aria-label="Affichage">Aa</button>
   </div>
 </div>
-<dialog id="d-passage" aria-label="Passage"><div class="sheet">
-  <label>Sourate<select id="sura"></select></label>
-  <label>Aller au verset<select id="jump"></select></label>
-  <label>Récitateur<select id="reciter"></select></label>
-  <button class="done" data-close>Fermer</button>
-</div></dialog>
+<dialog id="d-passage" aria-label="Choisir une sourate">
+  <div class="find" autofocus tabindex="-1"><input id="search" type="search" aria-label="Chercher une sourate" placeholder="Nom, numéro ou 2:255" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></div>
+  <div id="scroll"><div id="list"></div><p id="none" role="status" hidden>Aucune sourate trouvée. Essaie son numéro ou un autre nom.</p></div>
+  <div class="foot">
+    <div id="reciter" class="seg" role="group" aria-label="Récitateur"></div>
+    <div class="row"><select id="jump" aria-label="Aller au verset"></select><button class="done" data-close>Fermer</button></div>
+  </div>
+</dialog>
 <dialog id="d-repeat" aria-label="Répétitions"><div class="sheet">
   <h3 id="l-rep">Répétitions</h3><div class="seg" role="group" aria-labelledby="l-rep"><button data-set="rep" data-value="1">1×</button><button data-set="rep" data-value="3">3×</button><button data-set="rep" data-value="5">5×</button><button data-set="rep" data-value="10">10×</button><button data-set="rep" data-value="0">∞</button></div>
   <p id="about" role="status"></p>
@@ -47,6 +52,7 @@
   <button class="done" data-close>Fermer</button>
 </div></dialog>
 <dialog id="d-view" aria-label="Affichage"><div class="sheet">
+  <h3 id="l-theme">Thème</h3><div class="seg" role="group" aria-labelledby="l-theme"><button data-theme-set="dark">Sombre</button><button data-theme-set="light">Clair</button></div>
   <h3 id="l-ph">Phonétique</h3><div class="seg" role="group" aria-labelledby="l-ph"><button data-set="ph" data-value="1">Affichée</button><button data-set="ph" data-value="0">Masquée</button></div>
   <h3 id="l-fr">Traduction française</h3><div class="seg" role="group" aria-labelledby="l-fr"><button data-set="fr" data-value="1">Affichée</button><button data-set="fr" data-value="0">Masquée</button></div>
   <button class="done" data-close>Fermer</button>
