@@ -170,12 +170,14 @@ function car() {
   $('car-loop').setAttribute('aria-pressed', !set.rep);
   $('car-rep').textContent = !set.rep ? 'activée' : set.rep === 1 ? 'coupée, versets à la suite' : `coupée, ${set.rep} fois ${set.then === 'next' ? 'puis suivant' : 'puis arrêt'}`;
 }
+// Ne touche que ce qui change : parcourir les milliers de mots à chaque passage ralentissait le défilement.
+let marked = [];
+function mark(cls, els) { els.forEach(e => { e.classList.add(cls); marked.push([cls, e]); }); }
 function paint() {
-  rows.forEach((r, i) => {
-    r.box.classList.toggle('sel', pick ? pick.v === i : i >= sel.v && i <= sel.z);
-    for (const line of [r.ar, r.ph]) line.forEach((s, w) => s.classList.toggle('pick',
-      pick ? pick.w === w && pick.v === i : i === sel.v && sel.a !== null && w >= sel.a && w <= sel.b));
-  });
+  marked.forEach(([cls, e]) => e.classList.remove(cls)); marked = [];
+  const [v, z, a, b] = pick ? [pick.v, pick.v, pick.w, pick.w] : [sel.v, sel.z, sel.a, sel.b];
+  mark('sel', rows.slice(v, z + 1).map(r => r.box));
+  if (a !== null && rows[v]) mark('pick', [rows[v].ar, rows[v].ph].flatMap(l => l.slice(a, b + 1)));
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
   for (const b of document.querySelectorAll('[data-reciter]')) b.setAttribute('aria-pressed', b.dataset.reciter === reciter);
   for (const b of document.querySelectorAll('[data-theme-set]')) b.setAttribute('aria-pressed', b.dataset.themeSet === theme);
@@ -237,7 +239,7 @@ function valid(s) { // un passage enregistré reste utilisable même si les donn
   const a = Math.min(Math.max(0, s.a | 0), lastWord(v));
   return snap(v, a, Math.min(Math.max(a, s.b | 0), lastWord(v)));
 }
-const show = (v, smooth) => rows[v]?.box.scrollIntoView({ block: rows[v].box.offsetHeight > innerHeight * 0.55 ? 'start' : 'center', behavior: smooth ? 'smooth' : 'auto' });
+const show = (v, smooth) => { own = Date.now() + 1000; rows[v]?.box.scrollIntoView({ block: rows[v].box.offsetHeight > innerHeight * 0.55 ? 'start' : 'center', behavior: smooth ? 'smooth' : 'auto' }); };
 
 // ---------- passages ----------
 function snap(v, a, b) { // aligne sur les mots réellement datés
@@ -411,6 +413,12 @@ function here() {
   const t = audio.currentTime, m = track.map.findLast(x => x.at <= t);
   return m && { p: m.p, ms: (Math.min(t, m.end) - m.at + m.from) * 1000, over: t >= m.end };
 }
+function unlight() { // le mot se repose en douceur, puis redevient un mot ordinaire
+  if (!lit) return;
+  const old = lit.spans; lit = null;
+  old.forEach(x => { x.classList.remove('on'); x.classList.add('off'); });
+  setTimeout(() => old.forEach(x => x.classList.remove('off')), 500);
+}
 function frame() {
   const h = here(), p = h?.p.sel ? h.p : null;
   let word = null, fill = 0;
@@ -419,13 +427,15 @@ function frame() {
     const s = first || seg(p.v).findLast(x => x[2] <= h.ms);
     if (s && (p.a === null || (s[0] >= p.a && s[0] <= p.b))) { word = `${p.v}:${s[0]}`; fill = Math.min(1, (h.ms - s[2]) / (s[3] - s[2])); }
     if (word && word !== lit?.word) {
-      lit?.spans.forEach(x => x.classList.remove('on'));
+      unlight();
       lit = { word, spans: [rows[p.v].ar, rows[p.v].ph].flatMap(l => l.slice(s[0], s[1])) };
-      lit.spans.forEach(x => x.classList.add('on'));
+      lit.spans.forEach(x => { x.classList.remove('off'); x.classList.add('on'); });
     }
   }
-  if (!word && lit) { lit.spans.forEach(x => x.classList.remove('on')); lit = null; }
-  lit?.spans.forEach(x => x.style.setProperty('--p', fill.toFixed(3)));
+  if (!word) unlight();
+  // Pendant un défilement, la lumière avance par paliers : le doigt passe avant l'animation.
+  const pace = Date.now() - scrolled < 200 ? 10 : 200, p3 = Math.round(fill * pace) / pace;
+  if (lit && lit.at !== p3) { lit.at = p3; lit.spans.forEach(x => x.style.setProperty('--p', p3)); }
   const at = p && `${key({ sel: p.sel, r: p.r, k: 0 })}`;
   if (p && at !== step) { step = at; if (!pick) { sel = p.sel; paint(); } }
   const v = p && playing() ? p.v : null;
@@ -442,7 +452,9 @@ function frame() {
   }
   if (playing() && !document.hidden) requestAnimationFrame(frame);
 }
-for (const e of ['touchstart', 'touchmove', 'wheel']) addEventListener(e, () => { touched = Date.now(); }, { passive: true });
+// Défilement de la personne, repéré sans écouter le toucher (Safari attendrait la page avant de bouger).
+let scrolled = 0, own = 0; // own : fin prévue d'un défilement lancé par l'app
+addEventListener('scroll', () => { scrolled = Date.now(); if (scrolled > own) touched = scrolled; }, { passive: true });
 
 // ---------- compte rendu après verrouillage ----------
 let hiddenAt = 0, cutAt = 0, fresh = true; // fresh : redéclarer les commandes après une nouvelle piste ou une pause, pas à chaque tour
