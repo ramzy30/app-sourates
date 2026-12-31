@@ -1,12 +1,12 @@
 # Plan
-État : étape 4 en ligne (https://ramzy30.github.io/app-sourates/), à valider sur iPhone ; feu vert attendu pour l'étape 5.
+État : étape 5 en ligne (https://ramzy30.github.io/app-sourates/), à valider sur iPhone et en voiture ; feu vert attendu pour l'étape 6.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
 - [x] 1 Preuve : Al-Fatiha, Alafasy, boucle verset et mots, mot illuminé, en ligne ; réussie si 5 min écran verrouillé, dans Safari ET depuis l'écran d'accueil
 - [x] 2 Données : 114 sourates, 6236 versets, 3 récitateurs, tests au vert
 - [x] 3 Lecteur : sélection, plage de versets, réglages, 3 lignes, illumination ; + lecture normale sans répétition (verset après verset) ; + sourate et récitateur accessibles sans remonter en haut ; validé par l'utilisateur
-- [ ] 4 Design, liste, recherche
+- [x] 4 Design, liste, recherche ; validé par l'utilisateur
 - [ ] 5 Mode voiture et Bluetooth
 - [ ] 6 Hors ligne, favoris, reprise (à la réouverture : même sourate, récitateur, passage et réglages)
 - [ ] 7 Recette finale
@@ -41,6 +41,7 @@
 - « 3× puis suivant » : toute la suite de versets est une seule piste WAV en boucle native, aucun JavaScript pour enchaîner
 - Données : site/data/N.json (ar, ph, fr, no = notes, t = [mot début, mot fin, ms, ms], x = récitateurs sans boucle de mots, e = parole après le dernier mot) ; durations.json et repeats.json servent à l'import et aux tests
 - Étape 4 : panneau unique (recherche, 114 sourates, récitateur, verset) ; recherche tolérante (site/search.js, test : scripts/search_test.mjs), accepte aussi « 2:255 » et « baqara 255 »
+- Étape 5 : mode voiture (icône voiture en bas) : fond noir, boutons de 72 px au moins, boucle activée ou coupée (coupée = retour au nombre de répétitions précédent), écran gardé allumé, rappel de choisir le passage tant que rien ne joue ; volant et Bluetooth passent par Media Session comme l'écran verrouillé
 - Étape 1 : pause fixe de 1 s ; réglages complets à l'étape 3 ; compte rendu affiché au retour après plus de 20 s d'écran éteint
 - Étape 3 : répétitions 1× (lecture normale, s'arrête en fin de sourate), 3, 5, 10, ∞ ; après 3/5/10 : suivant ou arrêt ; pause 0 à 5 s, jamais entre les versets d'une plage ni en lecture normale ; vitesse par playbackRate, pause corrigée en vraies secondes ; panneaux en bas pour sourate, verset, récitateur ; réglages non mémorisés avant l'étape 6
 - Notes du traducteur affichées sous le verset, repliées (la licence interdit de les supprimer)
@@ -74,6 +75,7 @@
 - Évolution (étape 3, au lieu de 4, car gênant dès maintenant) : sourate et récitateur toujours accessibles (fait)
 - Reprise à la réouverture : déjà prévue à l'étape 6
 - Évolution (étape 4, faite) : thème sombre par défaut, même si le téléphone est en clair ; choix Sombre/Clair dans Aa, mémorisé
+- Correction (étape 5, faite) : son coupé par iOS (appel, Bluetooth perdu) : le signal d'éveil restait actif sans limite, il s'arrête maintenant après 10 min comme pour une pause normale
 
 ## Backlog après V1
 - (vide)
