@@ -15,31 +15,42 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="row pickers"><select id="sura" aria-label="Sourate"></select><select id="reciter" aria-label="Récitateur"></select></div>
-  <h1 id="title"></h1><p id="basmala" lang="ar" hidden></p>
-</header>
+<header><h1 id="title"></h1><p id="basmala" lang="ar" hidden></p></header>
 <p id="report" role="status" hidden></p>
 <main id="verses"></main>
 <footer><p id="sources"></p><details><summary>Journal technique</summary><pre id="journal"></pre></details></footer>
 <div id="bar">
-  <p id="hint" role="status">Chargement…</p>
-  <div class="row">
-    <div class="seg" role="group" aria-label="Que répéter">
-      <button data-mode="verse" aria-pressed="true">Verset</button>
-      <button data-mode="words" aria-pressed="false">Mots</button>
-    </div>
-    <div class="seg" role="group" aria-label="Répétitions">
-      <button data-rep="0" aria-pressed="true">En boucle</button>
-      <button data-rep="3" aria-pressed="false">3× puis suivant</button>
-    </div>
+  <button id="passage" data-open="d-passage" aria-label="Choisir la sourate, le verset ou le récitateur"><span id="where"></span><span id="hint" role="status">Chargement…</span></button>
+  <div class="seg" role="group" aria-label="Que répéter">
+    <button data-mode="verse">Verset</button><button data-mode="words">Mots</button><button data-mode="range">Plage</button>
   </div>
   <div class="row play">
-    <button id="prev" aria-label="Verset précédent"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+    <button id="repeat" data-open="d-repeat"></button>
+    <button id="prev" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
     <button id="toggle" aria-label="Lecture"><svg viewBox="0 0 24 24"><path id="icon" d="M7 4.5v15l12.5-7.5z"/></svg></button>
-    <button id="next" aria-label="Verset suivant"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
+    <button id="next" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
+    <button data-open="d-view" aria-label="Affichage">Aa</button>
   </div>
 </div>
+<dialog id="d-passage" aria-label="Passage"><div class="sheet">
+  <label>Sourate<select id="sura"></select></label>
+  <label>Aller au verset<select id="jump"></select></label>
+  <label>Récitateur<select id="reciter"></select></label>
+  <button class="done" data-close>Fermer</button>
+</div></dialog>
+<dialog id="d-repeat" aria-label="Répétitions"><div class="sheet">
+  <h3 id="l-rep">Répétitions</h3><div class="seg" role="group" aria-labelledby="l-rep"><button data-set="rep" data-value="1">1×</button><button data-set="rep" data-value="3">3×</button><button data-set="rep" data-value="5">5×</button><button data-set="rep" data-value="10">10×</button><button data-set="rep" data-value="0">∞</button></div>
+  <p id="about" role="status"></p>
+  <h3 id="l-then">Après 3, 5 ou 10 fois</h3><div class="seg" role="group" aria-labelledby="l-then"><button data-set="then" data-value="next">Passer au suivant</button><button data-set="then" data-value="stop">S’arrêter</button></div>
+  <h3 id="l-pause">Pause entre les répétitions, en secondes</h3><div class="seg" role="group" aria-labelledby="l-pause"><button data-set="pause" data-value="0">0</button><button data-set="pause" data-value="1">1</button><button data-set="pause" data-value="2">2</button><button data-set="pause" data-value="3">3</button><button data-set="pause" data-value="4">4</button><button data-set="pause" data-value="5">5</button></div>
+  <h3 id="l-speed">Vitesse</h3><div class="seg" role="group" aria-labelledby="l-speed"><button data-set="speed" data-value="0.75">0,75</button><button data-set="speed" data-value="1">1</button><button data-set="speed" data-value="1.25">1,25</button></div>
+  <button class="done" data-close>Fermer</button>
+</div></dialog>
+<dialog id="d-view" aria-label="Affichage"><div class="sheet">
+  <h3 id="l-ph">Phonétique</h3><div class="seg" role="group" aria-labelledby="l-ph"><button data-set="ph" data-value="1">Affichée</button><button data-set="ph" data-value="0">Masquée</button></div>
+  <h3 id="l-fr">Traduction française</h3><div class="seg" role="group" aria-labelledby="l-fr"><button data-set="fr" data-value="1">Affichée</button><button data-set="fr" data-value="0">Masquée</button></div>
+  <button class="done" data-close>Fermer</button>
+</div></dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

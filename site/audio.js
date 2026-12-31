@@ -14,7 +14,7 @@ export async function decode(url) {
   return out;
 }
 
-// parts : [{pcm, from, to, pause, verse}] en secondes. Rend le WAV et la correspondance temps de piste / temps du verset.
+// parts : [{pcm, from, to, pause, …}] en secondes. Rend le WAV et la correspondance temps de piste / temps du verset.
 export function buildTrack(parts) {
   const cuts = parts.map(p => {
     const a = Math.max(0, Math.round(p.from * RATE));
@@ -39,7 +39,7 @@ export function buildTrack(parts) {
       const g = Math.min(1, i / fade, (len - i) / fade);
       pcm[o + i] = Math.max(-1, Math.min(1, p.pcm[a + i] * g)) * 32767;
     }
-    map.push({ at: o / RATE, end: (o + len) / RATE, from: a / RATE, verse: p.verse, a: p.a, b: p.b });
+    map.push({ at: o / RATE, end: (o + len) / RATE, from: a / RATE, p });
     o += len + gap;
   }
   return { blob: new Blob([view.buffer], { type: 'audio/wav' }), map, duration: total / RATE };

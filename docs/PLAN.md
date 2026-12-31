@@ -1,5 +1,5 @@
 # Plan
-État : étape 2 en ligne (https://ramzy30.github.io/app-sourates/) ; correction de la reprise après pause écran verrouillé à confirmer sur iPhone ; feu vert attendu pour l'étape 3.
+État : étape 3 en ligne (https://ramzy30.github.io/app-sourates/), à valider sur iPhone ; feu vert attendu pour l'étape 4.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
@@ -41,6 +41,7 @@
 - Données : site/data/N.json (ar, ph, fr, no = notes, t = [mot début, mot fin, ms, ms], x = récitateurs sans boucle de mots, e = parole après le dernier mot) ; durations.json et repeats.json servent à l'import et aux tests
 - Listes sourate et récitateur provisoires, refaites à l'étape 4
 - Étape 1 : pause fixe de 1 s ; réglages complets à l'étape 3 ; compte rendu affiché au retour après plus de 20 s d'écran éteint
+- Étape 3 : répétitions 1× (lecture normale, s'arrête en fin de sourate), 3, 5, 10, ∞ ; après 3/5/10 : suivant ou arrêt ; pause 0 à 5 s, jamais entre les versets d'une plage ni en lecture normale ; vitesse par playbackRate, pause corrigée en vraies secondes ; panneaux en bas pour sourate, verset, récitateur ; réglages non mémorisés avant l'étape 6
 - Notes du traducteur affichées sous le verset, repliées (la licence interdit de les supprimer)
 
 ## Risques et anomalies
@@ -60,16 +61,16 @@
 
 ## Demandes en cours de route
 - Évolution (fondations, traitée tout de suite) : l'utilisateur ne veut rien faire lui-même ; règle ajoutée à CLAUDE.md
-- Correction (étape 1, faite) : écran verrouillé, ±10 s au lieu de précédent/suivant ; cause : commandes déclarées avant la lecture, iOS remet ses boutons par défaut ; elles sont redéclarées à chaque démarrage
+- Correction (étape 1, faite) : écran verrouillé, ±10 s au lieu de précédent/suivant ; cause : commandes déclarées avant la lecture, iOS remet ses boutons par défaut ; elles sont redéclarées à chaque démarrage ; confirmé sur iPhone
 - Correction (étape 1, faite) : « 3× puis suivant » ignoré en mode Mots ; désormais mot 3 fois, puis mot suivant 3 fois, etc. (groupe : groupes suivants de même taille, sans dépasser la fin du verset), jusqu'à la fin de la sourate
 - Évolution (étape 1, faite) : passer de Mots à Verset lance le verset du mot choisi
-- Correction bloquante : reprise après une pause écran verrouillé ; cause : iOS endort la page dès qu'aucun son ne joue ; 1er essai (changer de piste) en échec ; 2e essai (seconde piste audio inaudible) : reprise confirmée sur iPhone, mais icône inversée et AirPods inertes, car iOS affichait la piste inaudible
+- Correction bloquante : reprise après une pause écran verrouillé ; cause : iOS endort la page dès qu'aucun son ne joue ; 1er essai (changer de piste) en échec ; 2e essai (seconde piste audio inaudible) : reprise confirmée sur iPhone, mais icône inversée et AirPods inertes (voir plus bas), car iOS affichait la piste inaudible
 - Correction bloquante : icône de l'écran verrouillé inversée pendant la pause ; confirmée sur iPhone (signal d'éveil passé en Web Audio, 10 min max en pause)
-- Correction bloquante OUVERTE : appui AirPods sans effet, même app ouverte ; il marchait à l'étape 2 ; hypothèse (code WebKit, non prouvée) : dès que la page déclare précédent/suivant, WebKit n'enregistre plus la commande « bascule lecture/pause » ; option A : aucune commande déclarée (AirPods, mais ±10 s et pas de changement de verset au volant) ; option B : garder précédent/suivant ; choix utilisateur attendu, plus d'essai à l'aveugle
+- AirPods sans effet : fausse alerte, ils étaient en panne dans toutes les applis ; après reconnexion tout marche avec précédent/suivant ; en cas de récidive, tester d'abord une autre appli
 - Journal technique provisoire en bas de page (à retirer à l'étape 7) : à demander en capture si un problème audio persiste
 - Demande : notification à chaque fin de travail, règle ajoutée à CLAUDE.md
-- Évolution (étape 3) : mode « lecture normale » en plus de « en boucle » et « 3× puis suivant »
-- Évolution (étape 3, au lieu de 4, car gênant dès maintenant) : sourate et récitateur toujours accessibles
+- Évolution (étape 3) : mode « lecture normale » en plus de « en boucle » et « 3× puis suivant » (fait)
+- Évolution (étape 3, au lieu de 4, car gênant dès maintenant) : sourate et récitateur toujours accessibles (fait)
 - Reprise à la réouverture : déjà prévue à l'étape 6
 
 ## Backlog après V1

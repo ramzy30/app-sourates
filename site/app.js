@@ -1,4 +1,4 @@
-import { decode, buildTrack, RATE } from './audio.js';
+import { decode, buildTrack } from './audio.js';
 
 const RECITERS = {
   alafasy: { name: 'Mishary Alafasy', dir: 'Alafasy_128kbps' },
@@ -6,21 +6,28 @@ const RECITERS = {
   husary: { name: 'Mahmoud Khalil Al-Husary', dir: 'Husary_64kbps' }
 };
 const CHUNK = 240; // secondes assemblées d'avance au maximum (environ 20 Mo)
-const PAUSE = 1, PRE = 0.03, POST = 0.05;
+const FIRST = 90;  // secondes d'audio à télécharger au plus avant le premier son
+const PRE = 0.03, POST = 0.05; // marges autour des mots
 const PLAY = 'M7 4.5v15l12.5-7.5z', STOP = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
 const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const audio = new Audio();
-audio.loop = true;
 audio.preload = 'auto';
 
 const index = await (await fetch('data/index.json')).json();
-let sura = 1, reciter = 'alafasy', data, verses = [], rows = [];
-let pcm = new Map();
-let mode = 'verse', rep = 0, sel = { v: 0, a: null, b: null }, pick = null, size = 1;
-let track = null, url = '', wanted = false, token = 0, after = null;
+let sura = 1, reciter = 'alafasy', verses = [], rows = [], pcm = new Map();
+// rep : 1 = lecture normale, 0 = en boucle. then : 'next' ou 'stop' après les répétitions.
+const set = { rep: 0, then: 'next', pause: 1, speed: 1, ph: 1, fr: 1 };
+let mode = 'verse', pick = null, size = 1;
+// Passage : versets v à z, ou mots a à b du verset v. w : on avance mot à mot.
+const S = (v, z = v, a = null, b = null, w = a !== null) => ({ v, z, a, b, w });
+let sel = S(0), track = null, url = '', wanted = false, token = 0, after = null;
+
+const seg = v => verses[v].t[reciter];
+const lastWord = v => verses[v].ar.length - 1;
+const wordable = v => !verses[v].x?.includes(reciter);
 
 // ---------- affichage ----------
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 for (const i of index) $('sura').append(new Option(`${i.n}. ${i.ph}`, i.n));
 for (const [k, x] of Object.entries(RECITERS)) $('reciter').append(new Option(x.name, k));
 
@@ -38,44 +45,37 @@ function row(v, i) {
   if (v.no) { const d = el('details'); d.append(el('summary', '', 'Notes du traducteur'), v.no); box.append(d); }
   return { box, ar, ph };
 }
-async function open(n) {
-  stop(); token++;
-  $('hint').textContent = 'Chargement…';
-  let d;
-  try { const r = await fetch(`data/${n}.json`); if (!r.ok) throw 0; d = await r.json(); }
-  catch { $('hint').textContent = 'Sourate indisponible. Vérifie ta connexion.'; $('sura').value = sura; return; }
-  sura = n; data = d; track = null; pick = null; after = null; lit = null; now = null; step = null;
-  sel = { v: 0, a: null, b: null }; pcm.clear();
-  verses = d.verses.map((v, i) => ({ ...v, n: i + 1 }));
-  const info = index[n - 1];
-  $('title').textContent = info.ar; $('title').lang = 'ar';
-  $('basmala').textContent = d.basmala ?? ''; $('basmala').hidden = !d.basmala;
-  rows = verses.map(row);
-  $('verses').replaceChildren(...rows.map(r => r.box));
-  scrollTo(0, 0); paint();
-  load(0).catch(() => {});
-}
-const seg = v => verses[v].t[reciter];
-const wordable = v => !verses[v].x?.includes(reciter);
-
 $('sources').innerHTML = 'Texte arabe : <a href="https://tanzil.net">Tanzil</a> (CC BY 3.0, reproduit sans modification). ' +
   'Phonétique : <a href="https://tanzil.net/trans/">Tanzil</a>, orthographe adaptée au français. ' +
   'Traduction : Rachid Maach, <a href="https://quranenc.com/fr/browse/french_rashid">QuranEnc.com</a>, version 1.0.6. ' +
   'Horodatages : <a href="https://github.com/cpfair/quran-align">quran-align</a> (CC BY 4.0). ' +
   'Audio : <a href="https://everyayah.com">EveryAyah</a>. Police : Amiri Quran (OFL).';
 
+const nameOf = s => s.a !== null ? `Verset ${s.v + 1}, ${s.b > s.a ? `mots ${s.a + 1} à ${s.b + 1}` : `mot ${s.a + 1}`}`
+  : s.z > s.v ? `Versets ${s.v + 1} à ${s.z + 1}` : `Verset ${s.v + 1}`;
+const say = text => { $('hint').textContent = text; };
 function paint() {
   rows.forEach((r, i) => {
-    r.box.classList.toggle('sel', i === sel.v);
+    r.box.classList.toggle('sel', pick ? pick.v === i : i >= sel.v && i <= sel.z);
     for (const line of [r.ar, r.ph]) line.forEach((s, w) => s.classList.toggle('pick',
-      pick ? pick.v === i && pick.w === w : i === sel.v && sel.a !== null && w >= sel.a && w <= sel.b));
+      pick ? pick.w === w && pick.v === i : i === sel.v && sel.a !== null && w >= sel.a && w <= sel.b));
   });
-  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
-  document.querySelectorAll('[data-rep]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.rep === rep));
-  const n = verses[sel.v].n;
-  $('hint').textContent = pick ? 'Touche maintenant le dernier mot'
-    : sel.a !== null ? `Verset ${n}, ${sel.b > sel.a ? `mots ${sel.a + 1} à ${sel.b + 1}` : `mot ${sel.a + 1}`}`
-    : mode === 'words' ? `Verset ${n}. Touche le premier mot, puis le dernier` : `Verset ${n}`;
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', b.dataset.value === String(set[b.dataset.set]));
+  const times = set.rep ? set.rep + '×' : '∞';
+  $('repeat').textContent = times;
+  $('repeat').setAttribute('aria-label', 'Répétitions : ' + (set.rep === 1 ? 'lecture normale' : set.rep ? set.rep + ' fois' : 'en boucle'));
+  $('about').textContent = set.rep === 1 ? (mode === 'words' ? 'Chaque mot ou groupe de mots passe une fois, puis le suivant.' : 'Lecture normale : chaque verset une fois, à la suite.')
+    : !set.rep ? 'Le passage choisi tourne en boucle.'
+    : `Le passage choisi passe ${set.rep} fois, puis ${set.then === 'next' ? 'le suivant' : 'la lecture s’arrête'}.`;
+  document.body.classList.toggle('no-ph', !set.ph);
+  document.body.classList.toggle('no-fr', !set.fr);
+  $('where').textContent = `${index[sura - 1].ph} · ${RECITERS[reciter].name}`;
+  $('jump').value = sel.v;
+  const h = here(), count = set.rep > 1 && h?.p.sel ? ` · ${h.p.r + 1} sur ${set.rep}` : '';
+  say(pick ? (mode === 'words' ? 'Touche maintenant le dernier mot' : 'Touche maintenant le dernier verset')
+    : nameOf(sel) + (mode === 'words' && sel.a === null ? '. Touche le premier mot, puis le dernier'
+      : mode === 'range' && sel.z === sel.v ? '. Touche le premier verset, puis le dernier' : count));
 }
 function buttons() {
   const on = playing();
@@ -83,8 +83,40 @@ function buttons() {
   $('toggle').setAttribute('aria-label', on ? 'Pause' : 'Lecture');
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
 }
+async function open(n) {
+  stop(); token++;
+  say('Chargement…');
+  let d;
+  try { const r = await fetch(`data/${n}.json`); if (!r.ok) throw 0; d = await r.json(); }
+  catch { say('Sourate indisponible. Vérifie ta connexion.'); $('sura').value = sura; return; }
+  sura = n; track = null; pick = null; after = null; lit = null; now = null; step = null;
+  sel = S(0); size = 1; pcm = new Map();
+  verses = d.verses.map((v, i) => ({ ...v, n: i + 1 }));
+  $('title').textContent = index[n - 1].ar; $('title').lang = 'ar';
+  $('basmala').textContent = d.basmala ?? ''; $('basmala').hidden = !d.basmala;
+  rows = verses.map(row);
+  $('verses').replaceChildren(...rows.map(r => r.box));
+  $('jump').replaceChildren(...verses.map((v, i) => new Option('Verset ' + v.n, i)));
+  scrollTo(0, 0); paint();
+  load(0).catch(() => {});
+}
+const show = (v, smooth) => rows[v].box.scrollIntoView({ block: rows[v].box.offsetHeight > innerHeight * 0.55 ? 'start' : 'center', behavior: smooth ? 'smooth' : 'auto' });
 
-// ---------- boucle ----------
+// ---------- passages ----------
+function snap(v, a, b) { // aligne sur les mots réellement datés
+  if (!wordable(v)) return { ...S(v), w: true };
+  return S(v, v, seg(v).find(s => a < s[1])[0], seg(v).find(s => b < s[1])[1] - 1);
+}
+const firstWords = v => snap(v, 0, Math.min(size - 1, lastWord(v)));
+function following(s) { // passage suivant ; null à la fin de la sourate
+  if (s.w && s.b !== null && s.b < lastWord(s.v)) return snap(s.v, s.b + 1, Math.min(s.b + size, lastWord(s.v)));
+  const v = s.z + 1;
+  if (v >= verses.length) return null;
+  return s.w ? firstWords(v) : S(v, Math.min(v + size - 1, verses.length - 1));
+}
+const opening = s => s.w ? firstWords(0) : S(0, Math.min(size, verses.length) - 1);
+
+// ---------- piste ----------
 const pad = n => String(n).padStart(3, '0');
 function load(i) {
   const map = pcm;
@@ -95,93 +127,90 @@ function load(i) {
   }
   return map.get(i);
 }
-
-// Un morceau à lire : verset entier (a = null) ou mots a à b.
-const piece = (v, a = null, b = null) => ({ v, a, b });
-function snap(v, a, b) { // aligne sur les mots réellement datés
-  if (!wordable(v)) return piece(v);
-  return piece(v, seg(v).find(s => a < s[1])[0], seg(v).find(s => b < s[1])[1] - 1);
+const key = c => [c.sel.v, c.sel.z, c.sel.a, c.r, c.k].join();
+// Curseur c = {sel, r : répétition en cours, k : verset dans le passage}. Rend le suivant, ou null s'il faut s'arrêter.
+function advance(c) {
+  if (c.sel.v + c.k < c.sel.z) return { ...c, k: c.k + 1 };
+  if (!set.rep) return { ...c, k: 0 };
+  if (c.r + 1 < set.rep) return { ...c, k: 0, r: c.r + 1 };
+  if (set.then === 'stop' && set.rep > 1) return null;
+  const s = following(c.sel) ?? (set.rep === 1 ? null : opening(c.sel));
+  return s && { sel: s, r: 0, k: 0 };
 }
-const length = p => (p.a === null ? seg(p.v).at(-1)[3] : seg(p.v).findLast(s => s[0] <= p.b)[3] - seg(p.v).find(s => p.a < s[1])[2]) / 1000 + PAUSE;
-function cut(p) {
-  const base = { pcm: pcm.get(p.v).done, from: 0, to: 1e9, pause: PAUSE, verse: p.v, a: p.a, b: p.b };
-  if (p.a === null) return base;
-  const x = seg(p.v).find(s => p.a < s[1]), y = seg(p.v).findLast(s => s[0] <= p.b);
-  return { ...base, from: x[0] ? x[2] / 1000 - PRE : 0, to: y === seg(p.v).at(-1) && !verses[p.v].e?.includes(reciter) ? 1e9 : y[3] / 1000 + POST };
-}
-// Groupes de `size` mots, du mot `from` au mot `to` compris.
-function groups(v, from, to) {
-  if (!wordable(v)) return [piece(v)];
-  const out = [];
-  for (let i = from; i <= to; i = out.at(-1).b + 1) out.push(snap(v, i, Math.min(i + size - 1, to)));
-  return out;
-}
-// Ce qui sera assemblé d'avance : aucun JavaScript n'est nécessaire tant que la piste dure, écran verrouillé.
-// Si toute la sourate tient, la piste boucle seule ; sinon `then` dit où reprendre à la fin.
-function plan() {
-  if (!rep) return { list: [sel.a === null ? piece(sel.v) : snap(sel.v, sel.a, sel.b)], then: null };
-  const n = verses.length, last = v => verses[v].ar.length - 1;
-  const list = [];
-  let time = 0;
-  for (let k = 0; k <= n; k++) {
-    const v = (sel.v + k) % n;
-    let some;
-    if (mode !== 'words') some = k < n ? [piece(v)] : [];
-    else if (k === n) some = sel.a && wordable(v) ? groups(v, 0, sel.a - 1) : [];
-    else some = groups(v, k ? 0 : sel.a ?? 0, last(v));
-    for (const p of some) {
-      if (list.length && time + length(p) * rep > CHUNK) return { list, then: p };
-      list.push(p); time += length(p) * rep;
-    }
+// Assemble d'avance le plus possible : aucun JavaScript n'est nécessaire tant que la piste dure, écran verrouillé.
+// Si on retombe sur le départ, la piste boucle seule ; sinon `then` dit où reprendre à la fin.
+function plan(from, quick) {
+  const list = [], fresh = new Set();
+  let c = from, time = 0, wait = 0;
+  for (;;) {
+    const { sel: s, k, r } = c, v = s.v + k, t = seg(v), end = v === s.z;
+    const pause = !end || (set.rep === 1 && s.a === null) ? 0 : set.pause;
+    const long = (s.a === null ? t.at(-1)[3] : t.findLast(x => x[0] <= s.b)[3] - t.find(x => s.a < x[1])[2]) / 1000 + pause;
+    const extra = fresh.has(v) || pcm.get(v)?.done ? 0 : t.at(-1)[3] / 1000;
+    if (list.length && (time + long > CHUNK || (quick && extra && wait + extra > FIRST))) return { list, then: c, loop: false };
+    list.push({ sel: s, r, v, a: s.a, b: s.b, pause }); fresh.add(v); time += long; wait += extra;
+    c = advance(c);
+    if (!c) return { list, then: null, loop: false };
+    if (key(c) === key(from)) return { list, then: null, loop: true };
   }
-  return { list, then: null };
 }
-
-async function start() {
-  const mine = ++token, job = plan(), need = [...new Set(job.list.map(p => p.v))];
-  wanted = true;
+function cut(p) {
+  const base = { ...p, pcm: pcm.get(p.v).done, from: 0, to: 1e9, pause: p.pause * set.speed };
+  if (p.a === null) return base;
+  const t = seg(p.v), x = t.find(s => p.a < s[1]), y = t.findLast(s => s[0] <= p.b);
+  return { ...base, from: x[0] ? x[2] / 1000 - PRE : 0, to: y === t.at(-1) && !verses[p.v].e?.includes(reciter) ? 1e9 : y[3] / 1000 + POST };
+}
+async function start(from) {
+  if (!from) {
+    if (mode === 'words' && set.rep && sel.a === null) sel = firstWords(sel.v);
+    from = { sel, r: 0, k: 0 };
+  }
+  const mine = ++token, job = plan(from, true), need = [...new Set(job.list.map(p => p.v))];
+  wanted = true; after = null;
   if (!need.every(i => pcm.get(i)?.done)) {
     // iOS n'autorise le son que dans le geste : on l'ouvre avec un silence, puis on place la vraie piste.
-    after = null;
-    setTrack(buildTrack([{ pcm: new Float32Array(22050), from: 0, to: 1, pause: 0, verse: null }]), true);
+    setTrack(buildTrack([{ pcm: new Float32Array(22050), from: 0, to: 1, pause: 0, sel: null }]), true);
     awake.resume().catch(() => {});
     audio.play().catch(() => {});
-    $('hint').textContent = 'Chargement de l’audio…';
+    say('Chargement de l’audio…');
     try { await Promise.all(need.map(load)); }
-    catch { if (mine === token) { stop(); $('hint').textContent = 'Audio indisponible. Vérifie ta connexion, puis réessaie.'; } return; }
+    catch { if (mine === token) { stop(); track = null; say('Audio indisponible. Vérifie ta connexion, puis réessaie.'); } return; }
     if (mine !== token || !wanted) return;
-    paint();
   }
   after = job.then;
-  setTrack(buildTrack(job.list.flatMap(p => Array(rep || 1).fill(cut(p)))), !after);
-  meta();
-  play();
+  setTrack(buildTrack(job.list.map(cut)), job.loop);
+  step = null;
+  meta(); paint(); play();
   prepare(need);
 }
 // Garde peu de versets en mémoire et charge d'avance ceux de la piste suivante.
 function prepare(keep) {
   const want = new Set(keep);
-  if (after) { const save = sel; sel = after; plan().list.forEach(p => want.add(p.v)); sel = save; }
-  else if (!rep) want.add((sel.v + 1) % verses.length);
+  if (after) plan(after).list.forEach(p => want.add(p.v));
+  else if (sel.z + 1 < verses.length) want.add(sel.z + 1);
   for (const i of pcm.keys()) if (!want.has(i)) pcm.delete(i);
   for (const i of want) load(i).catch(() => {});
 }
-audio.addEventListener('ended', () => {
-  if (!after) return;
-  sel = after; pick = null; paint(); start();
-});
 function setTrack(t, loop) {
-  audio.loop = loop;
   const old = url;
+  audio.loop = loop;
   track = t; url = URL.createObjectURL(t.blob);
+  audio.defaultPlaybackRate = set.speed;
   audio.src = url;
+  audio.playbackRate = set.speed;
   if (old) URL.revokeObjectURL(old);
 }
+audio.addEventListener('ended', () => {
+  if (after) { sel = after.sel; pick = null; start(after); return; }
+  track = null;
+  if (set.rep === 1) sel = opening(sel);
+  stop(); paint();
+});
 function play() {
   wanted = true;
   clearTimeout(rest);
   if (awake.state !== 'running') awake.resume().catch(e => note('éveil refusé ' + e.name));
-  audio.play().catch(e => { note('lecture refusée ' + e.name); if (e.name !== 'AbortError') { wanted = false; buttons(); $('hint').textContent = 'Touche Lecture pour lancer le son'; } });
+  audio.play().catch(e => { note('lecture refusée ' + e.name); if (e.name !== 'AbortError') { wanted = false; buttons(); say('Touche Lecture pour lancer le son'); } });
 }
 function stop() {
   wanted = false;
@@ -203,18 +232,21 @@ const awake = new (window.AudioContext ?? window.webkitAudioContext)();
 }
 let rest = 0;
 const playing = () => !audio.paused;
+const resume = () => track?.map[0].p.sel ? play() : start();
 function move(d) {
-  const from = here()?.verse ?? sel.v;
-  sel = { v: (from + d + verses.length) % verses.length, a: null, b: null }; pick = null;
-  paint(); start();
-  rows[sel.v].box.scrollIntoView({ block: 'center' });
+  const s = here()?.p.sel ?? sel, n = verses.length, wide = s.z - s.v + 1;
+  if (wide > 1) { // plage : on décale de sa longueur
+    const v = d > 0 ? (s.z + 1 < n ? s.z + 1 : 0) : (s.v ? Math.max(0, s.v - size) : Math.max(0, n - size));
+    sel = S(v, Math.min(v + size - 1, n - 1));
+  } else sel = S((s.v + d + n) % n);
+  pick = null; paint(); start();
+  show(sel.v);
 }
-const toggle = () => audio.paused ? (track?.map[0].verse != null ? play() : start()) : stop();
 
 function meta() {
   if (!('mediaSession' in navigator) || !verses.length) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: `${index[sura - 1].ph}, verset ${verses[here()?.verse ?? sel.v].n}`,
+    title: `${index[sura - 1].ph}, verset ${(here()?.p.v ?? sel.v) + 1}`,
     artist: RECITERS[reciter].name, artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
   });
 }
@@ -222,60 +254,63 @@ function meta() {
 // on les efface puis on les redéclare à chaque démarrage, sans jamais déclarer d'avance ou de retour rapide.
 function commands() {
   if (!('mediaSession' in navigator)) return;
-  const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
-  set('seekbackward', null); set('seekforward', null);
-  for (const [a, g] of [['play', play], ['pause', stop], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { set(a, null); set(a, () => { note('ordre ' + a); g(); }); }
+  const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
+  on('seekbackward', null); on('seekforward', null);
+  for (const [a, f] of [['play', resume], ['pause', stop], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { on(a, null); on(a, () => { note('ordre ' + a); f(); }); }
 }
 commands();
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
 // ---------- illumination (currentTime ne sert qu'à l'affichage) ----------
-let lit = null, now = null, step = null;
+let lit = null, now = null, step = null, touched = 0;
 function here() {
   if (!track) return null;
-  const t = audio.currentTime;
-  const m = track.map.findLast(x => x.at <= t);
-  return m && { verse: m.verse, a: m.a, b: m.b, ms: (Math.min(t, m.end) - m.at + m.from) * 1000, over: t >= m.end };
+  const t = audio.currentTime, m = track.map.findLast(x => x.at <= t);
+  return m && { p: m.p, ms: (Math.min(t, m.end) - m.at + m.from) * 1000, over: t >= m.end };
 }
 function frame() {
-  const h = here();
-  let word = null, p = 0;
-  if (h && h.verse !== null && !h.over && track) {
-    const s = seg(h.verse).findLast(x => x[2] <= h.ms);
-    if (s && (h.a === null || (s[0] >= h.a && s[0] <= h.b))) { word = { v: h.verse, a: s[0], b: s[1] }; p = Math.min(1, (h.ms - s[2]) / (s[3] - s[2])); }
+  const h = here(), p = h?.p.sel ? h.p : null;
+  let word = null, fill = 0;
+  if (p && !h.over) {
+    const s = seg(p.v).findLast(x => x[2] <= h.ms);
+    if (s && (p.a === null || (s[0] >= p.a && s[0] <= p.b))) { word = `${p.v}:${s[0]}`; fill = Math.min(1, (h.ms - s[2]) / (s[3] - s[2])); }
+    if (word && word !== lit?.word) {
+      lit?.spans.forEach(x => x.classList.remove('on'));
+      lit = { word, spans: [rows[p.v].ar, rows[p.v].ph].flatMap(l => l.slice(s[0], s[1])) };
+      lit.spans.forEach(x => x.classList.add('on'));
+    }
   }
-  const key = word && `${word.v}:${word.a}`;
-  if (key !== lit?.key) {
-    lit?.spans.forEach(s => s.classList.remove('on'));
-    lit = word && { key, spans: [rows[word.v].ar, rows[word.v].ph].flatMap(l => l.slice(word.a, word.b)) };
-    lit?.spans.forEach(s => s.classList.add('on'));
+  if (!word && lit) { lit.spans.forEach(x => x.classList.remove('on')); lit = null; }
+  lit?.spans.forEach(x => x.style.setProperty('--p', fill.toFixed(3)));
+  const at = p && `${key({ sel: p.sel, r: p.r, k: 0 })}`;
+  if (p && at !== step) { step = at; if (!pick) { sel = p.sel; paint(); } }
+  const v = p && playing() ? p.v : null;
+  if (v !== now) {
+    rows[now]?.box.classList.remove('now'); rows[v]?.box.classList.add('now');
+    if (v !== null) {
+      meta();
+      // l'écran suit la lecture, sauf si la personne vient de le toucher
+      if (now !== null && !document.hidden && Date.now() - touched > 4000) show(v, !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+    now = v;
   }
-  lit?.spans.forEach(s => s.style.setProperty('--p', p.toFixed(3)));
-  const v = h && playing() ? h.verse : null;
-  const at = v === null ? null : `${v}:${h.a}`;
-  if (at !== step) { step = at; if (v !== null && rep && !pick) { sel = { v, a: h.a, b: h.b }; paint(); } }
-  if (v !== now) { rows[now]?.box.classList.remove('now'); rows[v]?.box.classList.add('now'); now = v;
-    if (v !== null) meta();
-  }
-  if (!audio.paused && !document.hidden) requestAnimationFrame(frame);
+  if (playing() && !document.hidden) requestAnimationFrame(frame);
 }
+for (const e of ['touchstart', 'touchmove', 'wheel']) addEventListener(e, () => { touched = Date.now(); }, { passive: true });
 
 // ---------- compte rendu après verrouillage ----------
-let hiddenAt = 0, cutAt = 0;
+let hiddenAt = 0, cutAt = 0, fresh = true; // fresh : redéclarer les commandes après une nouvelle piste ou une pause, pas à chaque tour
 const span = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
-let fresh = true; // pas à chaque tour de boucle, seulement après une nouvelle piste ou une pause
 audio.addEventListener('emptied', () => { fresh = true; });
 audio.addEventListener('playing', () => { if (fresh) { fresh = false; commands(); } buttons(); if (!document.hidden) requestAnimationFrame(frame); });
-audio.addEventListener('pause', () => { fresh = true; buttons(); frame(); if (document.hidden && wanted && !cutAt) cutAt = Date.now(); });
+audio.addEventListener('timeupdate', () => { if (document.hidden) frame(); }); // titre de l'écran verrouillé
+audio.addEventListener('pause', () => { fresh = true; buttons(); frame(); if (document.hidden && wanted && !audio.ended && !cutAt) cutAt = Date.now(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = playing() ? Date.now() : 0; cutAt = 0; return; }
   buttons(); requestAnimationFrame(frame);
-  if (!hiddenAt || Date.now() - hiddenAt < 20000) return;
-  const total = Date.now() - hiddenAt;
-  $('report').hidden = false;
-  $('report').textContent = playing() ? `Écran éteint ou autre app pendant ${span(total)} : le son tourne encore.`
-    : !wanted ? `Écran éteint ou autre app pendant ${span(total)} : son mis en pause avec les commandes.`
-    : `Écran éteint ou autre app pendant ${span(total)} : le son s’est arrêté${cutAt ? ' après ' + span(cutAt - hiddenAt) : ''}.`;
+  // Seulement en cas de problème : le son s'est arrêté sans qu'on le demande.
+  $('report').hidden = !(hiddenAt && wanted && !playing());
+  $('report').textContent = `Le son s’est arrêté tout seul${cutAt ? ' après ' + span(cutAt - hiddenAt) : ''}, écran éteint. Touche Lecture pour reprendre.`;
 });
 
 // ---------- journal technique (provisoire) ----------
@@ -299,36 +334,49 @@ $('verses').addEventListener('click', e => {
   if (e.target.closest('details')) return;
   const box = e.target.closest('.v'); if (!box) return;
   const v = +box.dataset.v;
-  if (mode === 'verse') { sel = { v, a: null, b: null }; paint(); start(); return; }
-  const span = e.target.closest('.w'); if (!span) return;
-  const w = +span.dataset.w;
-  if (!wordable(v)) { sel = { v, a: null, b: null }; pick = null; paint(); start(); $('hint').textContent = `Verset ${verses[v].n} entier : mots non séparables ici`; return; }
+  if (mode === 'verse') { size = 1; sel = S(v); paint(); start(); return; }
+  if (mode === 'range') {
+    if (!pick) { pick = { v, w: null }; paint(); return; }
+    sel = S(Math.min(pick.v, v), Math.max(pick.v, v)); size = sel.z - sel.v + 1; pick = null;
+    paint(); start(); return;
+  }
+  const word = e.target.closest('.w'); if (!word) return;
+  const w = +word.dataset.w;
+  if (!wordable(v)) { sel = S(v); pick = null; size = 1; start(); say(`Verset ${v + 1} entier : mots non séparables ici`); return; }
   if (!pick || pick.v !== v) { pick = { v, w }; paint(); return; }
   sel = snap(v, Math.min(pick.w, w), Math.max(pick.w, w)); size = Math.abs(pick.w - w) + 1; pick = null;
   paint(); start();
 });
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
+  // En quittant Mots, le verset du mot choisi démarre tout de suite.
   const chosen = mode === 'words' && b.dataset.mode === 'verse' && (pick || sel.a !== null);
   mode = b.dataset.mode;
-  if (chosen) sel = { v: pick?.v ?? sel.v, a: null, b: null }; // le verset du mot choisi démarre tout de suite
+  if (chosen) { sel = S(pick?.v ?? sel.v); size = 1; }
   pick = null; paint();
   if (chosen) start();
-});
-document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => {
-  const h = here();
-  rep = +b.dataset.rep; pick = null;
-  if (h && h.verse !== null) sel = { v: h.verse, a: h.a, b: h.b };
-  paint(); if (playing()) start(); else track = null;
-});
-$('toggle').onclick = toggle;
+};
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => {
+  const k = b.dataset.set, value = b.dataset.value;
+  set[k] = k === 'then' ? value : +value;
+  if (k === 'ph' || k === 'fr') { paint(); return; }
+  pick = null; paint();
+  if (playing()) start(); else track = null;
+};
+$('toggle').onclick = () => playing() ? stop() : resume();
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
-
+for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => $(b.dataset.open).showModal();
+for (const d of document.querySelectorAll('dialog')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
 $('sura').onchange = () => open(+$('sura').value);
+$('jump').onchange = () => { // va au verset, et le lit si le son tournait
+  const on = playing();
+  size = 1; sel = S(+$('jump').value); pick = null; track = null;
+  paint(); show(sel.v); if (on) start(); else audio.removeAttribute('src');
+};
 $('reciter').onchange = () => { // le passage reste choisi
   const on = playing();
   reciter = $('reciter').value; pcm = new Map(); track = null; token++; after = null; pick = null;
-  if (sel.a !== null) { sel = snap(sel.v, sel.a, sel.b); }
+  if (sel.a !== null) sel = snap(sel.v, sel.a, sel.b);
   paint(); if (on) start(); else audio.removeAttribute('src');
 };
 await open(1);
