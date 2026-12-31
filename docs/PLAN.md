@@ -12,15 +12,14 @@
 - [ ] 7 Recette finale
 
 ## Questions ouvertes
-- Q1 Traduction : Rachid Maach (recommandé) ou Hamidullah
-- Q2 Phonétique : accord pour convertir par script l'orthographe anglaise de Tanzil en orthographe française
-- Q3 Compte GitHub : dépôt public nécessaire à l'hébergement gratuit (GitHub non connecté le 31/12/2026)
+- Q2 bis Phonétique : échantillon (sourates 1 et 112) montré, qualité à valider par l'utilisateur
+- Q3 GitHub connecté ; dépôt public dédié à créer par l'utilisateur (formulaire proposé)
 
 ## Sources vérifiées (31/12/2026)
 - Arabe : tanzil.net, Uthmani, CC BY 3.0 ; copie fidèle seulement, mention et lien tanzil.net obligatoires ; 6236 versets comptés
 - Phonétique : tanzil.net/trans/en.transliteration, non commercial ; 6236 versets, 369 dont le nombre de mots diffère de l'arabe ; anglaise, aucune version française trouvée (QUL compris)
-- Français A : Rachid Maach, quranenc.com clé french_rashid v1.0.6 ; republication permise sans modification, avec source, éditeur, n° de version et mises à jour ; 6236 versets, aucun vide ; 1330 ont des notes, à garder accessibles (suppression interdite)
-- Français B : Hamidullah, tanzil.net/trans/fr.hamidullah, non commercial ; 6236 versets ; absente de la liste actuelle de l'API QuranEnc
+- Français (retenu) : Rachid Maach, quranenc.com clé french_rashid v1.0.6 ; republication permise sans modification, avec source, éditeur, n° de version et mises à jour ; 6236 versets, aucun vide ; 1330 ont des notes, à garder accessibles (suppression interdite)
+- Écarté : Hamidullah, tanzil.net/trans/fr.hamidullah, non commercial ; 6236 versets ; absente de la liste actuelle de l'API QuranEnc
 - Horodatages : cpfair/quran-align, release 2016-11-24, CC BY 4.0 ; 3 récitateurs, 6236 versets chacun ; README : écart moyen < 73 ms avec une autre source
 - Audio : everyayah.com/data/{Alafasy_128kbps, Abdul_Basit_Murattal_64kbps, Husary_64kbps}/SSSVVV.mp3, un fichier par verset, CORS ouvert (*) ; AUCUNE licence affichée
 - Police : Amiri Quran, OFL-1.1 (npm @fontsource/amiri-quran), rendu à valider avec le texte Tanzil
@@ -29,6 +28,8 @@
 - Réserve : QUA (QUD-Technologies) ; mots, lettres et répétitions, mais republication interdite, donc incompatible a priori avec un dépôt public
 
 ## Décisions
+- Traduction : Rachid Maach (choix utilisateur)
+- Phonétique : conversion par script de Tanzil vers l'orthographe française, acceptée si la qualité convient ; balises : souligné = son long ou emphatique, gras = muet à l'arrêt ou assimilé
 - Audio aux débits exacts des horodatages : les autres débits (Abdul Basit 192, Husary 128) sont décalés d'environ 0,1 s
 - Audio lu depuis EveryAyah, pas copié dans le dépôt ; repli Alafasy et Abdul Basit : verses.quran.com (CORS ouvert ; Abdul Basit y est en 192, décalage à corriger)
 - Basmala : intégrée au verset 1 dans Tanzil mais absente des horodatages ; affichée à part (sauf sourate 1 où elle est le verset 1, et 9 où elle n'existe pas)
