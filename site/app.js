@@ -144,7 +144,7 @@ async function start() {
     // iOS n'autorise le son que dans le geste : on l'ouvre avec un silence, puis on place la vraie piste.
     after = null;
     setTrack(buildTrack([{ pcm: new Float32Array(22050), from: 0, to: 1, pause: 0, verse: null }]), true);
-    awake.play().catch(() => {});
+    awake.resume().catch(() => {});
     audio.play().catch(() => {});
     $('hint').textContent = 'Chargement de l’audio…';
     try { await Promise.all(need.map(load)); }
@@ -180,31 +180,29 @@ function setTrack(t, loop) {
 function play() {
   wanted = true;
   clearTimeout(rest);
-  if (awake.paused) awake.play().catch(e => note('éveil refusé ' + e.name));
-  audio.play().then(meta).catch(e => { note('lecture refusée ' + e.name); if (e.name !== 'AbortError') { wanted = false; buttons(); $('hint').textContent = 'Touche Lecture pour lancer le son'; } });
+  if (awake.state !== 'running') awake.resume().catch(e => note('éveil refusé ' + e.name));
+  audio.play().catch(e => { note('lecture refusée ' + e.name); if (e.name !== 'AbortError') { wanted = false; buttons(); $('hint').textContent = 'Touche Lecture pour lancer le son'; } });
 }
 function stop() {
   wanted = false;
-  if (!audio.paused) pausedAt = Date.now();
-  audio.pause(); meta();
+  audio.pause();
   clearTimeout(rest);
-  rest = setTimeout(() => { note('repos'); awake.pause(); meta(); }, REST);
+  rest = setTimeout(() => { note('repos'); awake.suspend(); }, REST);
 }
 
 // Si plus aucun son ne joue écran verrouillé, iOS endort la page et « reprendre » reste muet.
-// Une piste inaudible démarre donc avec la récitation et continue pendant les pauses.
-// Aucune piste n'est changée au moment de la pause : iOS le refuse écran verrouillé.
-const REST = 15 * 60000; // au-delà, vraie pause pour ménager la batterie
-const awake = new Audio(URL.createObjectURL(buildTrack([{ pcm: Float32Array.from({ length: RATE * 10 }, (_, i) => (i % 2 ? 1 : -1) / 32767), from: 0, to: 10, pause: 0, verse: null }]).blob));
-awake.loop = true;
-let pausedAt = 0, rest = 0;
-const playing = () => !audio.paused;
-const resting = () => audio.paused && !awake.paused;
-function remotePause() {
-  // Pendant une pause, iOS voit la piste inaudible jouer : son bouton (ou les AirPods) renvoie « pause » pour reprendre.
-  if (!resting()) stop();
-  else if (Date.now() - pausedAt > 1200) play();
+// Un signal inaudible (Web Audio) tourne donc avec la récitation et continue un moment pendant les pauses.
+// iOS n'affiche jamais Web Audio à la place d'un élément audio : l'écran verrouillé et les écouteurs
+// voient seulement la récitation, avec son vrai état. Il exige audioSession.type = 'playback' en arrière-plan.
+const REST = 10 * 60000; // au-delà, plus aucun son, pour ménager la batterie
+const awake = new (window.AudioContext ?? window.webkitAudioContext)();
+{
+  const hum = awake.createOscillator(), level = awake.createGain();
+  hum.frequency.value = 20; level.gain.value = 0.0001;
+  hum.connect(level).connect(awake.destination); hum.start();
 }
+let rest = 0;
+const playing = () => !audio.paused;
 function move(d) {
   const from = here()?.verse ?? sel.v;
   sel = { v: (from + d + verses.length) % verses.length, a: null, b: null }; pick = null;
@@ -216,7 +214,7 @@ const toggle = () => audio.paused ? (track?.map[0].verse != null ? play() : star
 function meta() {
   if (!('mediaSession' in navigator) || !verses.length) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: `${resting() ? 'En pause · ' : ''}${index[sura - 1].ph}, verset ${verses[here()?.verse ?? sel.v].n}`,
+    title: `${index[sura - 1].ph}, verset ${verses[here()?.verse ?? sel.v].n}`,
     artist: RECITERS[reciter].name, artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
   });
 }
@@ -226,7 +224,7 @@ function commands() {
   if (!('mediaSession' in navigator)) return;
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
   set('seekbackward', null); set('seekforward', null);
-  for (const [a, g] of [['play', play], ['pause', remotePause], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { set(a, null); set(a, () => { note('ordre ' + a); g(); }); }
+  for (const [a, g] of [['play', play], ['pause', stop], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { set(a, null); set(a, () => { note('ordre ' + a); g(); }); }
 }
 commands();
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -283,15 +281,17 @@ document.addEventListener('visibilitychange', () => {
 // ---------- journal technique (provisoire) ----------
 const journal = JSON.parse(localStorage.getItem('journal') ?? '[]');
 function note(what) {
-  journal.push(`${new Date().toLocaleTimeString('fr-FR')} ${document.hidden ? 'verrouillé' : 'visible'} · ${what} · ${audio.paused ? 'arrêt' : 'lecture'} ${audio.currentTime.toFixed(1)} s · éveil ${awake.paused ? 'non' : 'oui'}`);
+  journal.push(`${new Date().toLocaleTimeString('fr-FR')} ${document.hidden ? 'verrouillé' : 'visible'} · ${what} · ${audio.paused ? 'arrêt' : 'lecture'} ${audio.currentTime.toFixed(1)} s · éveil ${awake.state === 'running' ? 'oui' : 'non'}`);
   journal.splice(0, journal.length - 40);
   try { localStorage.setItem('journal', JSON.stringify(journal)); } catch {}
   $('journal').textContent = [...journal].reverse().join('\n');
 }
-for (const [name, a] of [['récitation', audio], ['éveil', awake]]) {
+{
+  const name = 'récitation', a = audio;
   let last = '';
   for (const e of ['playing', 'pause', 'stalled', 'error', 'ended']) a.addEventListener(e, () => { if (e !== last) note(`${name} ${e}`); last = e; });
 }
+awake.addEventListener('statechange', () => note('éveil ' + awake.state));
 document.addEventListener('visibilitychange', () => note(document.hidden ? 'écran quitté' : 'retour'));
 
 // ---------- gestes ----------

@@ -63,7 +63,8 @@
 - Correction (étape 1, faite) : écran verrouillé, ±10 s au lieu de précédent/suivant ; cause : commandes déclarées avant la lecture, iOS remet ses boutons par défaut ; elles sont redéclarées à chaque démarrage
 - Correction (étape 1, faite) : « 3× puis suivant » ignoré en mode Mots ; désormais mot 3 fois, puis mot suivant 3 fois, etc. (groupe : groupes suivants de même taille, sans dépasser la fin du verset), jusqu'à la fin de la sourate
 - Évolution (étape 1, faite) : passer de Mots à Verset lance le verset du mot choisi
-- Correction bloquante (2e essai en ligne, à confirmer sur iPhone) : reprise muette après une pause écran verrouillé ; cause : iOS endort la page dès qu'aucun son ne joue ; 1er essai (changer de piste pendant la pause) en échec sur iPhone, sans doute parce qu'iOS refuse un changement de piste verrouillé ; 2e essai : seconde piste inaudible continue, 15 min max en pause ; si échec, s'arrêter et proposer 2 options
+- Correction bloquante : reprise après une pause écran verrouillé ; cause : iOS endort la page dès qu'aucun son ne joue ; 1er essai (changer de piste) en échec ; 2e essai (seconde piste audio inaudible) : reprise confirmée sur iPhone, mais icône inversée et AirPods inertes, car iOS affichait la piste inaudible
+- Correction bloquante (en ligne, à confirmer sur iPhone) : icône et AirPods ; signal d'éveil passé en Web Audio, qu'iOS n'affiche jamais à la place d'un élément audio (lu dans le code de WebKit) ; 10 min max en pause ; si échec : s'arrêter et proposer 2 options
 - Journal technique provisoire en bas de page (à retirer à l'étape 7) : à demander en capture si un problème audio persiste
 - Demande : notification à chaque fin de travail, règle ajoutée à CLAUDE.md
 - Évolution (étape 3) : mode « lecture normale » en plus de « en boucle » et « 3× puis suivant »

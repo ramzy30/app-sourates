@@ -25,7 +25,7 @@ Mémoire du projet : ce fichier (règles) + docs/PLAN.md (état, décisions). Au
 - Texte arabe Tanzil affiché tel quel, sans aucune modification.
 
 ## Technique
-- Boucle : <audio loop> natif sur un extrait découpé en mémoire, pause incluse. Jamais fondée sur currentTime, un minuteur JS ou Web Audio en lecture. currentTime sert seulement à l'illumination.
+- Boucle : <audio loop> natif sur un extrait découpé en mémoire, pause incluse. Jamais fondée sur currentTime, un minuteur JS ou Web Audio en lecture. currentTime sert seulement à l'illumination. Exception : un signal Web Audio inaudible garde iOS éveillé pendant les pauses, il ne porte jamais la récitation.
 - N répétitions : événement ended ; commandes : Media Session API.
 - Arabe : ne jamais couper les ligatures. Remplissage par masque sur le mot, jamais un span par lettre.
 
