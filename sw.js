@@ -1,6 +1,6 @@
 // Ouverture sans réseau. V est l'empreinte des fichiers de l'app, écrite par scripts/version.py avant chaque mise en ligne.
-const V = 'a4e300e2e3aa0dc03e61ff08849847e5a4142fc65363c7100b177bae5fabb6d2';
-const SHELL = ['index.html', 'style.css', 'app.js', 'audio.js', 'search.js', 'offline.js', 'manifest.webmanifest', 'data/index.json',
+const V = 'b90895bf78a4240eb796262d77e662d21d13167335865b207266a85c9f33bb34';
+const SHELL = ['index.html', 'style.css', 'app.js', 'audio.js', 'search.js', 'offline.js', 'welcome.js', 'manifest.webmanifest', 'data/index.json',
   'fonts/amiri-quran-arabic-400-normal.woff2', 'fonts/manrope-latin-wght-normal.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const at = path => new URL(path, registration.scope).href;
 
