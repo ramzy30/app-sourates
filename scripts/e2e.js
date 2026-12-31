@@ -1,4 +1,4 @@
-// Usage : node scripts/e2e.js DOSSIER (contient mp3/001001.mp3 à 001007.mp3 téléchargés d'EveryAyah ; reçoit les captures)
+// Usage : node scripts/e2e.js DOSSIER (contient mp3/DOSSIER_EVERYAYAH/SSSVVV.mp3 téléchargés d'EveryAyah ; reçoit les captures)
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),P=require('path');const R=P.join(__dirname,'../site'),T=process.argv[2];
 const ty={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.png':'image/png','.webmanifest':'application/manifest+json'};
 http.createServer((q,r)=>{const f=P.join(R,q.url==='/'?'index.html':q.url);fs.existsSync(f)?(r.writeHead(200,{'content-type':ty[P.extname(f)]||''}),r.end(fs.readFileSync(f))):(r.writeHead(404),r.end())}).listen(8123);
@@ -6,7 +6,7 @@ let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok ':'ECHEC',n,x)};
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=user-gesture-required']});
 async function page(scheme){const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true,colorScheme:scheme});const p=await c.newPage();
 p.on('pageerror',e=>ok('erreur page',false,e.message));p.on('console',m=>m.type()==='error'&&ok('console',false,m.text()));
-await p.route('https://everyayah.com/**',async r=>{await new Promise(z=>setTimeout(z,p.slow||0));r.fulfill({path:T+'/mp3/'+P.basename(r.request().url()),headers:{'access-control-allow-origin':'*'},contentType:'audio/mpeg'})});
+await p.route('https://everyayah.com/**',async r=>{await new Promise(z=>setTimeout(z,p.slow||0));r.fulfill({path:T+'/mp3/'+r.request().url().split('/').at(-2)+'/'+P.basename(r.request().url()),headers:{'access-control-allow-origin':'*'},contentType:'audio/mpeg'})});
 await p.addInitScript(()=>{const A=window.Audio;window.Audio=function(){const a=new A();window.__a=a;window.__seek=0;a.addEventListener('seeked',()=>window.__seek++);return a};window.__h={};const s=navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);navigator.mediaSession.setActionHandler=(k,f)=>{window.__h[k]=f;s(k,f)}});return p}
 const st=p=>p.evaluate(()=>({t:__a.currentTime,d:__a.duration,p:__a.paused,l:__a.loop,s:__seek,h:document.getElementById('hint').textContent,on:[...document.querySelectorAll('.ar .on')].map(x=>x.parentNode.parentNode.dataset.v+':'+x.dataset.w)}));
 const w=ms=>new Promise(r=>setTimeout(r,ms));
@@ -36,5 +36,13 @@ await p.tap('[data-rep="3"]');await w(700);s=await st(p);ok('3x assemble',!s.p&&
 await p.evaluate(()=>{__a.currentTime=3*(5.12+1)+3});await w(500);s=await st(p);ok('passe au verset suivant',s.on[0]?.startsWith('6:'),JSON.stringify(s.on));
 await p.tap('#next');await w(500);s=await st(p);ok('suivant en 3x',s.h==='Verset 1',s.h);
 const o=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,[...document.querySelectorAll('button,summary')].filter(x=>{const r=x.getBoundingClientRect();return r.height<48||r.width<48}).length]);ok('mise en page',o[0]<=o[1]&&!o[2],o)})(),
-(async()=>{const p=await page('dark');p.slow=1500;await p.goto('http://localhost:8123/');await p.tap('[data-v="0"] .fr');await w(300);let s=await st(p);ok('attente chargement',/Chargement/.test(s.h)&&!s.p);await w(3000);s=await st(p);ok('demarre apres chargement',!s.p&&s.d>6,JSON.stringify(s));await p.screenshot({path:T+'/dark.png'})})()]);
+(async()=>{const p=await page('dark');p.slow=1500;await p.goto('http://localhost:8123/');await p.tap('[data-v="0"] .fr');await w(300);let s=await st(p);ok('attente chargement',/Chargement/.test(s.h)&&!s.p);await w(3000);s=await st(p);ok('demarre apres chargement',!s.p&&s.d>6,JSON.stringify(s));await p.screenshot({path:T+'/dark.png'})})(),
+(async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await p.waitForSelector('.v');
+await p.tap('[data-v="5"] .n');await w(900);await p.selectOption('#reciter','husary');await w(1200);let s=await st(p);
+ok('changer de recitateur garde le passage',!s.p&&s.h==='Verset 6'&&Math.abs(s.d-5.71)>.3,JSON.stringify(s));
+ok('nom du recitateur',await p.evaluate(()=>navigator.mediaSession.metadata.artist.includes('Husary')));
+await p.selectOption('#reciter','basit');await p.selectOption('#sura','2');await w(1500);
+ok('Al-Baqara 286 versets et basmala',await p.evaluate(()=>document.querySelectorAll('.v').length===286&&!document.getElementById('basmala').hidden));
+await p.tap('[data-rep="3"]');await p.tap('[data-v="1"] .n');await w(2500);s=await st(p);ok('longue sourate : piste limitee, sans boucle',!s.p&&!s.l&&s.d>60&&s.d<260,JSON.stringify(s));
+await p.evaluate(()=>{__a.currentTime=__a.duration-.4});await w(2500);s=await st(p);const n=+s.h.replace(/\D/g,'');ok('enchaine sur la piste suivante',!s.p&&n>3&&s.t<4,JSON.stringify(s))})()]);
 await b.close();console.log(bad?bad+' echecs':'TOUT OK');process.exit(bad)})()

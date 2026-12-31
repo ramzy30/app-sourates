@@ -1,19 +1,36 @@
-"""Verifie les donnees publiees contre la source. Usage : python3 -I scripts/test_data.py CACHE SOURATE..."""
-import json, os, sys
+"""Vérifie les données publiées contre les sources. Usage : python3 -I scripts/test_data.py CACHE"""
+import json, os, re, sys
+C, D = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site', 'data')
 src = {}
-for l in open(os.path.join(sys.argv[1], 'uthmani.txt'), encoding='utf-8-sig'):
+for l in open(os.path.join(C, 'uthmani.txt'), encoding='utf-8-sig'):
     p = l.rstrip('\r\n').split('|', 2)
     if len(p) == 3: src[int(p[0]), int(p[1])] = p[2]
-err = []
-for s in map(int, sys.argv[2:]):
-    d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site', 'data', f'{s}.json'), encoding='utf-8'))
-    if [v['n'] for v in d['verses']] != [k[1] for k in src if k[0] == s]: err.append(f'{s} versets')
-    for v in d['verses']:
-        k = f"{s}:{v['n']}"
-        if ' '.join(v['ar']) != src[s, v['n']]: err.append(k + ' arabe different de Tanzil')
-        if len(v['ar']) != len(v['ph']): err.append(k + ' phonetique')
+R = {'alafasy', 'basit', 'husary'}
+length = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'durations.json')))
+err, verses, words, off = [], 0, 0, {r: 0 for r in R}
+load = lambda f: json.load(open(os.path.join(D, f), encoding='utf-8'))
+index = load('index.json')
+if [i['n'] for i in index] != list(range(1, 115)) or not all(i['ar'] and i['ph'] for i in index): err.append('index')
+for i in index:
+    s = i['n']; d = load(f'{s}.json')
+    fr = {int(v['aya']): v for v in json.load(open(os.path.join(C, f'fr{s}.json')))['result']}
+    if ('basmala' in d) != (s not in (1, 9)): err.append(f'{s} basmala')
+    if not len(d['verses']) == i['v'] == len(fr) == max(k[1] for k in src if k[0] == s): err.append(f'{s} nombre de versets')
+    for n, v in enumerate(d['verses'], 1):
+        k = f'{s}:{n}'; N = len(v['ar']); verses += 1; words += N
+        full = (d['basmala'] + ' ' if n == 1 and 'basmala' in d else '') + ' '.join(v['ar'])
+        if full != src[s, n]: err.append(k + ' arabe différent de Tanzil')
+        if v['fr'] != fr[n]['translation'] or v.get('no', '').strip() != (fr[n].get('footnotes') or '').strip(): err.append(k + ' français différent de QuranEnc')
+        if len(v['ph']) != N: err.append(k + ' phonétique')
         if not v['fr'].strip() or not all(w.strip() for w in v['ar'] + v['ph']): err.append(k + ' vide')
+        if re.search(r'[<>A-Z\x00-\x1f]', ' '.join(v['ph'])): err.append(k + ' phonétique : signe parasite')
+        if set(v['t']) != R: err.append(k + ' récitateur')
         for r, seg in v['t'].items():
-            if [i for a, b, *_ in seg for i in range(a, b)] != list(range(len(v['ar']))): err.append(f'{k} {r} mots')
-            if any(x[3] <= x[2] for x in seg) or any(y[2] < x[3] for x, y in zip(seg, seg[1:])): err.append(f'{k} {r} temps')
-print('OK' if not err else '\n'.join(err)); sys.exit(bool(err))
+            if [x for a, b, *_ in seg for x in range(a, b)] != list(range(N)): err.append(f'{k} {r} mots')
+            if seg[0][2] < 0 or any(t >= u for *_, t, u in seg) or any(y[2] < x[3] for x, y in zip(seg, seg[1:])): err.append(f'{k} {r} temps')
+            if seg[-1][3] > length[r][k] + 120: err.append(f"{k} {r} dépasse l'audio ({seg[-1][3]} > {length[r][k]})")
+            if any(b - a > 3 for a, b, *_ in seg) and r not in v.get('x', []): err.append(f'{k} {r} passage non daté non signalé')
+        for r in v.get('x', []): off[r] += 1
+if verses != 6236: err.append(f'{verses} versets')
+print(f'{len(index)} sourates, {verses} versets, {words} mots ; versets sans boucle de mots : {off}')
+print('OK' if not err else f'{len(err)} erreurs\n' + '\n'.join(err[:30])); sys.exit(bool(err))

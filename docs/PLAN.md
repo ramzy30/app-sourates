@@ -1,10 +1,10 @@
 # Plan
-État : étape 1 réussie sur l'iPhone de l'utilisateur (Safari et écran d'accueil, écran verrouillé) ; corrections en ligne (https://ramzy30.github.io/app-sourates/), boutons précédent/suivant à confirmer sur iPhone.
+État : étape 2 terminée et en ligne (https://ramzy30.github.io/app-sourates/) ; test de l'utilisateur attendu, puis feu vert pour l'étape 3.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
 - [x] 1 Preuve : Al-Fatiha, Alafasy, boucle verset et mots, mot illuminé, en ligne ; réussie si 5 min écran verrouillé, dans Safari ET depuis l'écran d'accueil
-- [ ] 2 Données : 114 sourates, 3 récitateurs, tests au vert, rapport d'anomalies
+- [x] 2 Données : 114 sourates, 6236 versets, 3 récitateurs, tests au vert
 - [ ] 3 Lecteur : sélection, réglages, 3 lignes, illumination
 - [ ] 4 Design, liste, recherche
 - [ ] 5 Mode voiture et Bluetooth
@@ -38,18 +38,25 @@
 
 - Code : site/ (page sans compilation ; audio.js fabrique la piste, app.js l'interface), scripts/import.py, test_data.py, e2e.js
 - « 3× puis suivant » : toute la suite de versets est une seule piste WAV en boucle native, aucun JavaScript pour enchaîner
+- Données : site/data/N.json (ar, ph, fr, no = notes, t = [mot début, mot fin, ms, ms], x = récitateurs sans boucle de mots, e = parole après le dernier mot) ; durations.json et repeats.json servent à l'import et aux tests
+- Listes sourate et récitateur provisoires, refaites à l'étape 4
 - Étape 1 : pause fixe de 1 s ; réglages complets à l'étape 3 ; compte rendu affiché au retour après plus de 20 s d'écran éteint
 - Notes du traducteur affichées sous le verset, repliées (la licence interdit de les supprimer)
 
 ## Risques et anomalies
 - R1 levé : la boucle tient écran verrouillé, dans Safari et depuis l'écran d'accueil
-- R2 Répétitions du récitateur : non marquées dans quran-align ; ex. Alafasy 78:40, dernier mot fini à 26,3 s sur 33,7 s ; étape 2 : détecter les versets suspects, puis boucle verset seule si la boucle de mots n'est pas fiable
-- R3 Horodatages : mots manquants dans 7 versets (Alafasy), 14 (Abdul Basit), 4 (Husary) ; quelques segments groupent plusieurs mots
-- R4 Horodatages : indice hors verset sur 2 versets par récitateur (10:1, 13:1 ; 11:1, 13:1 ; 12:1, 15:1) ; cause à trouver à l'étape 2
+- R2 traité : reprises du récitateur cherchées dans le son (12 690 versets analysés) ; le mot est limité à la pause dans 272 versets (Alafasy), 46 (Basit), 79 (Husary) ; détection automatique, non vérifiée à l'oreille ; pendant une reprise l'illumination reste sur le dernier mot
+- R3 traité : mots non datés ou sans durée réunis au mot voisin (illuminés ensemble), environ 104 versets (Alafasy), 93 (Basit), 35 (Husary)
+- R4 traité : signe de pause compté comme un mot par quran-align (10:1, 11:1, 12:1, 13:1, 15:1 selon le récitateur), recalé
 - R5 Audio sans licence écrite : usage gratuit, non commercial, crédits ; à revoir avant toute monétisation
 - R6 levé sur Al-Fatiha : coupe au mot jugée bonne (marges 30 ms avant, 50 ms après, fondu 20 ms)
 - R7 Verset long (2:282 Husary, 260 s) : mémoire de l'iPhone à surveiller
-- R8 Piste unique assemblée d'avance : 20 Mo pour Al-Fatiha mot à mot, impossible telle quelle sur une longue sourate ; étape 3 : limiter la piste assemblée et tester l'enchaînement sur iPhone verrouillé
+- R8 traité : piste assemblée limitée à 240 s, la suivante part sur l'événement ended ; à confirmer sur iPhone verrouillé avec une longue sourate
+
+- A1 Boucle de mots désactivée (verset entier à la place) : Alafasy 11:21, 37:152 ; Basit 5:89, 6:70, 15:5, 33:54, 37:23, 38:14 (passages non datés)
+- A2 Alafasy 37:152 : fichier audio recoupé depuis les horodatages, recalé de 12,69 s par estimation
+- A3 Phonétique, défauts de la source Tanzil laissés tels quels : 30:28 « mi », 28:29 deux mots collés, 114:6 espace en trop ; la hamza n'y est pas notée
+- A4 « ba'da ma » (2:181, 8:6, 13:37) et 28:29 : deux mots arabes illuminés ensemble, sinon tout le verset se décalait
 
 ## Demandes en cours de route
 - Évolution (fondations, traitée tout de suite) : l'utilisateur ne veut rien faire lui-même ; règle ajoutée à CLAUDE.md
