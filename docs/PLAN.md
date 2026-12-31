@@ -1,5 +1,5 @@
 # Plan
-État : étape 0 rédigée, en attente de validation. Aucun code applicatif écrit.
+État : étape 0 rédigée et poussée sur GitHub, en attente de validation. Aucun code applicatif écrit.
 
 ## Étapes
 - [ ] 0 Cadrage : ces deux fichiers, validés par l'utilisateur
@@ -13,7 +13,7 @@
 
 ## Questions ouvertes
 - Q2 bis Phonétique : échantillon (sourates 1 et 112) montré, qualité à valider par l'utilisateur
-- Q3 GitHub connecté ; dépôt public dédié à créer par l'utilisateur (formulaire proposé)
+- Q3 Feu vert explicite de l'utilisateur sur le plan, avant l'étape 1
 
 ## Sources vérifiées (31/12/2026)
 - Arabe : tanzil.net, Uthmani, CC BY 3.0 ; copie fidèle seulement, mention et lien tanzil.net obligatoires ; 6236 versets comptés
@@ -35,7 +35,7 @@
 - Basmala : intégrée au verset 1 dans Tanzil mais absente des horodatages ; affichée à part (sauf sourate 1 où elle est le verset 1, et 9 où elle n'existe pas)
 - Signes de pause isolés par une espace dans Tanzil : rattachés au mot précédent, non comptés comme mots
 - N répétitions puis verset suivant : tester aussi une piste unique préassemblée, pour moins dépendre du JavaScript écran verrouillé
-- Hébergement prévu : GitHub Pages
+- Dépôt : github.com/ramzy30/app-sourates (public), travail poussé directement sur main ; hébergement prévu : GitHub Pages, pas encore activé
 
 ## Risques et anomalies
 - R1 iPhone : bug WebKit 198277, audio coupé écran verrouillé pour les apps de l'écran d'accueil ; état actuel inconnu ; repli : usage dans l'onglet Safari
