@@ -4,7 +4,7 @@ const digits = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660);
 const plain = s => digits(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u0640]/g, '')
   .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
   .replace(/œ/g, 'oe').replace(/['’‘`ʿʾ]/g, '');
-const sound = s => plain(s).replace(/ou|oo|o/g, 'u').replace(/ee|y/g, 'i').replace(/q|c(?!h)/g, 'k').replace(/[^\p{L}\p{N}]+/gu, '')
+const sound = s => plain(s).replace(/ou|oo|o/g, 'u').replace(/ee|y/g, 'i').replace(/c(?=[ei])/g, 's').replace(/q|c(?!h)/g, 'k').replace(/[^\p{L}\p{N}]+/gu, '')
   .replace(/(.)\1+/g, '$1').replace(/[eh]$/, '');
 const bones = s => sound(s).replace(/[aeiuhw]/g, '');
 const bare = s => s.replace(/^[\p{L}]{1,3}-(?:i-)?/u, ''); // sans l'article : Al-Baqara, Ash-Shams
@@ -20,7 +20,10 @@ export function build(index) {
     const rank = e => Math.min(...e.keys.map(k => k === q ? 0 : k.startsWith(q) ? 1 : q.length > 1 && k.includes(q) ? 2 : 9));
     const hit = all.map(e => [rank(e), e.i]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1].n - b[1].n).map(x => x[1]);
     const b = bones(text); // voyelles différentes : mohamed, moulk
-    return hit.length || b.length < 2 ? hit : all.filter(e => e.bones.includes(b)).map(e => e.i);
+    if (hit.length) return hit;
+    const loose = b.length < 2 ? [] : all.filter(e => e.bones.includes(b)).map(e => e.i);
+    const short = text.trim().replace(/^(?:[ae][lnrstdz]|a[dst]?[hz]|ash|ach|ech)[ -]+/i, ''); // article écrit autrement : el moulk
+    return loose.length || short === text.trim() ? loose : named(short);
   };
   // Rend [{ i : sourate, verse : numéro ou null }]
   return text => {

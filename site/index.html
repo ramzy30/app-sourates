@@ -61,7 +61,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
   <button id="w-go" data-close>Commencer</button>
 </div></dialog>
 <dialog id="d-passage" aria-label="Choisir une sourate">
-  <div class="find" autofocus tabindex="-1"><div class="seg" role="group" aria-label="Liste"><button data-tab="all">Sourates</button><button data-tab="fav">Favoris</button><button data-tab="off">Hors ligne</button></div><input id="search" type="search" aria-label="Chercher une sourate" placeholder="Nom, numéro ou 2:255" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></div>
+  <div class="find" autofocus tabindex="-1"><div class="seg" role="group" aria-label="Liste"><button data-tab="all">Sourates</button><button data-tab="fav">Favoris</button><button data-tab="off">Hors ligne</button></div><input id="search" type="search" aria-label="Chercher une sourate" placeholder="Nom, numéro ou 2:255" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"><p class="sub">Ou touche le micro du clavier et dis : « verset 35 de la sourate 33 en boucle ».</p></div>
   <div id="scroll"><button id="act" hidden></button><p id="act-note" role="status" hidden></p><div id="list"></div><p id="none" role="status" hidden>Aucune sourate trouvée. Essaie son numéro ou un autre nom.</p></div>
   <div class="foot">
     <div id="reciter" class="seg" role="group" aria-label="Récitateur"></div>

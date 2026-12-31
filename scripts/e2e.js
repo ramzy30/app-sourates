@@ -111,6 +111,11 @@ ok('fluidite : calques reserves aux mots en mouvement',await p.evaluate(()=>[...
 (async()=>{const p=await page('light');await p.goto('http://localhost:8123/');await p.waitForSelector('.v');await opt(p,'rep',1);await p.tap('[data-v="0"] .n');await w(900);const top=v=>p.evaluate(v=>{const r=document.querySelector(`[data-v="${v}"]`).getBoundingClientRect();return r.top>=-5&&r.top<innerHeight*.6},v);
 await p.evaluate(()=>{__a.currentTime=20});await w(1300);const n=+(await st(p)).on[0].split(':')[0];ok('l ecran suit la lecture',n>1&&await top(n),n);
 await p.evaluate(()=>scrollTo(0,0));await w(1500);const y=await p.evaluate(()=>scrollY);await p.evaluate(()=>{__a.currentTime+=8});await w(1200);ok('mais pas si on vient de defiler',await p.evaluate(()=>scrollY)===y);
+await p.tap('#passage');ok('aide a la dictee visible',await p.isVisible('.find .sub'));await p.screenshot({path:T+'/dit0.png'});
+await p.fill('#search','verset 2 à 3 de la sourate 112 trois fois avec Alafasy');ok('phrase comprise',/Versets 2 à 3|versets 2 à 3/.test(await p.innerText('.ask'))&&/3 fois · Mishary Alafasy/i.test(await p.innerText('.ask')),await p.innerText('#list'));await p.screenshot({path:T+'/dit1.png'});
+await p.fill('#search','lance le verset 9 de la sourate 112');ok('verset trop grand : explique',/du verset 1 au verset 4/.test(await p.innerText('.ask'))&&await p.isDisabled('.ask'));
+await p.fill('#search','Lance le verset 5 de la sourate 1 en boucle');await p.tap('.ask');await w(900);{const s=await st(p);ok('phrase : lit et boucle',!s.p&&s.l&&s.h==='Verset 5'&&await p.evaluate(()=>JSON.parse(localStorage.state).set.rep===0),JSON.stringify(s))}
+await p.tap('#passage');await p.fill('#search','sourate 112 en boucle avec Alafasy');await p.tap('.ask');await w(1500);{const s=await st(p);ok('phrase : autre sourate entiere',!s.p&&/Versets 1 à 4/.test(s.h)&&await p.evaluate(()=>JSON.parse(localStorage.state).n===112),JSON.stringify(s))}
 ok('un seul mot en relief par ligne',await p.evaluate(()=>document.querySelectorAll('.ar .on').length)<=2)
 })()]);
 await b.close();console.log(bad?bad+' echecs':'TOUT OK');process.exit(bad)})()

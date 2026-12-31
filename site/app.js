@@ -1,5 +1,6 @@
 import { decode, buildTrack } from './audio.js';
 import { build } from './search.js';
+import { understand } from './phrase.js';
 import * as offline from './offline.js';
 
 const RECITERS = {
@@ -46,6 +47,11 @@ function list() {
   $('search').hidden = tab !== 'all';
   $('act').hidden = $('act-note').hidden = true;
   if (tab !== 'all') { (tab === 'fav' ? favourites : downloads)(); return; }
+  const asked = understand($('search').value, index, search, sura);
+  if (asked) {
+    fill(asked.map(ask), 'Demande non comprise. Essaie avec les numéros : « verset 35 de la sourate 33 en boucle ».');
+    return;
+  }
   const found = search($('search').value);
   $('list').replaceChildren(...found.map(({ i, verse }) => {
     const { b, sub } = items.get(i.n);
@@ -58,6 +64,25 @@ function list() {
   $('none').hidden = !!found.length;
 }
 let tab = 'all';
+const LOOP = { 0: 'en boucle', 1: 'une fois, puis la suite' };
+function ask(x) { // une phrase comprise : ce qui sera lu, à lancer d'un toucher
+  const b = el('button', 'item ask'), names = el('span', 'names'), name = index[x.i.n - 1].ph;
+  if (x.tooFar) {
+    names.append(el('span', 'name', name), el('span', 'sub', `Cette sourate va du verset 1 au verset ${x.i.v}.`));
+    b.append(el('span', 'num', String(x.i.n)), names); b.disabled = true; return b;
+  }
+  const rep = x.rep ?? set.rep, s = S(x.from - 1, x.to - 1);
+  names.append(el('span', 'name', `${name}, ${nameOf(s).replace(/^V/, 'v')}`), el('span', 'sub', `${LOOP[rep] ?? rep + ' fois'} · ${RECITERS[x.voice ?? reciter].name}`.replace(/^./, c => c.toUpperCase())));
+  const go = el('span', 'go'); go.innerHTML = `<svg viewBox="0 0 24 24"><path d="${PLAY}"/></svg>`;
+  b.append(go, names);
+  b.onclick = async () => {
+    $('search').blur(); $('d-passage').close();
+    hush(); // le son doit être débloqué dans le geste, avant de charger
+    set.rep = rep; if (x.voice) reciter = x.voice;
+    if (await open(x.i.n, { ...s, mode: 'verse' })) start();
+  };
+  return b;
+}
 const read = (k, or) => { try { return JSON.parse(localStorage[k]) ?? or; } catch { return or; } };
 const write = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch { /* stockage refusé : rien n'est gardé */ } };
 // Ligne avec un bouton pour effacer, en deux touchers pour éviter les accidents.
@@ -538,7 +563,7 @@ for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab
 $('search').oninput = () => { list(); $('scroll').scrollTop = 0; };
 $('search').onkeydown = e => { if (e.key === 'Enter') { $('search').blur(); if ($('list').children.length === 1) $('list').firstChild.click(); } };
 $('list').onclick = async e => {
-  const b = e.target.closest('.item'); if (!b || tab !== 'all') return;
+  const b = e.target.closest('.item'); if (!b || tab !== 'all' || !b.dataset.sura) return;
   const n = +b.dataset.sura, verse = +b.dataset.verse;
   $('d-passage').close();
   if (n !== sura || !verses.length) await open(n);
