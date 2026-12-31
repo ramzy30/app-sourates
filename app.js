@@ -1,4 +1,4 @@
-import { decode, buildTrack } from './audio.js';
+import { decode, buildTrack, RATE } from './audio.js';
 
 const RECITERS = {
   alafasy: { name: 'Mishary Alafasy', dir: 'Alafasy_128kbps' },
@@ -78,7 +78,7 @@ function paint() {
     : mode === 'words' ? `Verset ${n}. Touche le premier mot, puis le dernier` : `Verset ${n}`;
 }
 function buttons() {
-  const on = !audio.paused;
+  const on = playing();
   $('icon').setAttribute('d', on ? STOP : PLAY);
   $('toggle').setAttribute('aria-label', on ? 'Pause' : 'Lecture');
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
@@ -171,6 +171,7 @@ audio.addEventListener('ended', () => {
 });
 function setTrack(t, loop) {
   audio.loop = loop;
+  dropSoft();
   const old = url;
   track = t; url = URL.createObjectURL(t.blob);
   audio.src = url;
@@ -180,7 +181,40 @@ function play() {
   wanted = true;
   audio.play().catch(e => { if (e.name !== 'AbortError') { wanted = false; buttons(); $('hint').textContent = 'Touche Lecture pour lancer le son'; } });
 }
-function stop() { wanted = false; audio.pause(); }
+function stop() { wanted = false; dropSoft(); audio.pause(); }
+
+// Pause écran verrouillé. Si le son s'arrête vraiment, iOS endort la page et « reprendre » reste muet :
+// on passe donc sur une piste de silence, et on revient au même endroit à la reprise.
+const SILENCE = URL.createObjectURL(buildTrack([{ pcm: new Float32Array(RATE * 20), from: 0, to: 20, pause: 0, verse: null }]).blob);
+const SOFT_MAX = 15 * 60000; // au-delà, vraie pause pour ménager la batterie
+let soft = null;
+const playing = () => !audio.paused && !soft;
+function dropSoft() { if (soft) { clearTimeout(soft.timer); soft = null; } }
+function restore(time, loop) {
+  audio.loop = loop; audio.src = url;
+  audio.addEventListener('loadedmetadata', () => { audio.currentTime = time; }, { once: true });
+}
+function wake(sound) {
+  const { time, loop } = soft;
+  dropSoft(); audio.pause(); restore(time, loop);
+  if (sound) play();
+  meta(); buttons();
+}
+function remotePause() {
+  // En pause silencieuse, iOS croit que le son joue : son bouton (ou les AirPods) renvoie « pause » pour reprendre.
+  if (soft) { if (Date.now() - soft.at > 1200) wake(true); return; }
+  if (!document.hidden || audio.paused) { stop(); return; }
+  wanted = false;
+  soft = { at: Date.now(), time: audio.currentTime, loop: audio.loop, timer: setTimeout(() => { if (soft) wake(false); }, SOFT_MAX) };
+  audio.loop = true; audio.src = SILENCE;
+  audio.play().catch(() => {});
+  meta(); buttons();
+}
+function remotePlay() {
+  if (soft) { wake(true); return; }
+  if (document.hidden && audio.paused && url) restore(audio.currentTime, audio.loop);
+  play();
+}
 function move(d) {
   const from = here()?.verse ?? sel.v;
   sel = { v: (from + d + verses.length) % verses.length, a: null, b: null }; pick = null;
@@ -192,7 +226,7 @@ const toggle = () => audio.paused ? (track?.map[0].verse != null ? play() : star
 function meta() {
   if (!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: `${index[sura - 1].ph}, verset ${verses[here()?.verse ?? sel.v].n}`,
+    title: `${soft ? 'En pause · ' : ''}${index[sura - 1].ph}, verset ${verses[here()?.verse ?? sel.v].n}`,
     artist: RECITERS[reciter].name, artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
   });
 }
@@ -202,7 +236,7 @@ function commands() {
   if (!('mediaSession' in navigator)) return;
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
   set('seekbackward', null); set('seekforward', null);
-  for (const [a, f] of [['play', play], ['pause', stop], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { set(a, null); set(a, f); }
+  for (const [a, f] of [['play', remotePlay], ['pause', remotePause], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { set(a, null); set(a, f); }
 }
 commands();
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -211,7 +245,7 @@ if (navigator.audioSession) navigator.audioSession.type = 'playback';
 let lit = null, now = null, step = null;
 function here() {
   if (!track) return null;
-  const t = audio.currentTime;
+  const t = soft ? soft.time : audio.currentTime;
   const m = track.map.findLast(x => x.at <= t);
   return m && { verse: m.verse, a: m.a, b: m.b, ms: (Math.min(t, m.end) - m.at + m.from) * 1000, over: t >= m.end };
 }
@@ -229,7 +263,7 @@ function frame() {
     lit?.spans.forEach(s => s.classList.add('on'));
   }
   lit?.spans.forEach(s => s.style.setProperty('--p', p.toFixed(3)));
-  const v = h && !audio.paused ? h.verse : null;
+  const v = h && playing() ? h.verse : null;
   const at = v === null ? null : `${v}:${h.a}`;
   if (at !== step) { step = at; if (v !== null && rep && !pick) { sel = { v, a: h.a, b: h.b }; paint(); } }
   if (v !== now) { rows[now]?.box.classList.remove('now'); rows[v]?.box.classList.add('now'); now = v;
@@ -246,12 +280,13 @@ audio.addEventListener('emptied', () => { fresh = true; });
 audio.addEventListener('playing', () => { if (fresh) { fresh = false; commands(); } buttons(); if (!document.hidden) requestAnimationFrame(frame); });
 audio.addEventListener('pause', () => { fresh = true; buttons(); frame(); if (document.hidden && wanted && !cutAt) cutAt = Date.now(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = !audio.paused ? Date.now() : 0; cutAt = 0; return; }
+  if (!document.hidden && soft) wake(false);
+  if (document.hidden) { hiddenAt = playing() ? Date.now() : 0; cutAt = 0; return; }
   buttons(); requestAnimationFrame(frame);
   if (!hiddenAt || Date.now() - hiddenAt < 20000) return;
   const total = Date.now() - hiddenAt;
   $('report').hidden = false;
-  $('report').textContent = !audio.paused ? `Écran éteint ou autre app pendant ${span(total)} : le son tourne encore.`
+  $('report').textContent = playing() ? `Écran éteint ou autre app pendant ${span(total)} : le son tourne encore.`
     : !wanted ? `Écran éteint ou autre app pendant ${span(total)} : son mis en pause avec les commandes.`
     : `Écran éteint ou autre app pendant ${span(total)} : le son s’est arrêté${cutAt ? ' après ' + span(cutAt - hiddenAt) : ''}.`;
 });
@@ -280,7 +315,7 @@ document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => {
   const h = here();
   rep = +b.dataset.rep; pick = null;
   if (h && h.verse !== null) sel = { v: h.verse, a: h.a, b: h.b };
-  paint(); if (!audio.paused) start(); else track = null;
+  paint(); if (playing()) start(); else track = null;
 });
 $('toggle').onclick = toggle;
 $('prev').onclick = () => move(-1);
@@ -288,7 +323,7 @@ $('next').onclick = () => move(1);
 
 $('sura').onchange = () => open(+$('sura').value);
 $('reciter').onchange = () => { // le passage reste choisi
-  const on = !audio.paused;
+  const on = playing();
   reciter = $('reciter').value; pcm = new Map(); track = null; token++; after = null; pick = null;
   if (sel.a !== null) { sel = snap(sel.v, sel.a, sel.b); }
   paint(); if (on) start(); else audio.removeAttribute('src');
