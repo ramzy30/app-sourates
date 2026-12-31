@@ -49,11 +49,12 @@
 - R5 Audio sans licence écrite : usage gratuit, non commercial, crédits ; à revoir avant toute monétisation
 - R6 levé sur Al-Fatiha : coupe au mot jugée bonne (marges 30 ms avant, 50 ms après, fondu 20 ms)
 - R7 Verset long (2:282 Husary, 260 s) : mémoire de l'iPhone à surveiller
+- R8 Piste unique assemblée d'avance : 20 Mo pour Al-Fatiha mot à mot, impossible telle quelle sur une longue sourate ; étape 3 : limiter la piste assemblée et tester l'enchaînement sur iPhone verrouillé
 
 ## Demandes en cours de route
 - Évolution (fondations, traitée tout de suite) : l'utilisateur ne veut rien faire lui-même ; règle ajoutée à CLAUDE.md
 - Correction (étape 1, faite) : écran verrouillé, ±10 s au lieu de précédent/suivant ; cause : commandes déclarées avant la lecture, iOS remet ses boutons par défaut ; elles sont redéclarées à chaque démarrage
-- Correction (étape 1, faite) : « 3× puis suivant » ignoré en mode Mots ; désormais mots 3 fois, puis versets suivants 3 fois chacun
+- Correction (étape 1, faite) : « 3× puis suivant » ignoré en mode Mots ; désormais mot 3 fois, puis mot suivant 3 fois, etc. (groupe : groupes suivants de même taille, sans dépasser la fin du verset), jusqu'à la fin de la sourate
 - Évolution (étape 1, faite) : passer de Mots à Verset lance le verset du mot choisi
 
 ## Backlog après V1
