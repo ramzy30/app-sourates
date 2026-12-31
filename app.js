@@ -74,7 +74,17 @@ $('sources').innerHTML = 'Texte arabe : <a href="https://tanzil.net">Tanzil</a> 
 
 const nameOf = s => s.a !== null ? `Verset ${s.v + 1}, ${s.b > s.a ? `mots ${s.a + 1} à ${s.b + 1}` : `mot ${s.a + 1}`}`
   : s.z > s.v ? `Versets ${s.v + 1} à ${s.z + 1}` : `Verset ${s.v + 1}`;
-const say = text => { $('hint').textContent = text; };
+const say = text => { $('hint').textContent = text; car(); };
+// Mode voiture : le verset en cours en très grand, et le détail seulement s'il apporte quelque chose.
+function car() {
+  if (!verses.length) return;
+  const big = `Verset ${(here()?.p.sel ? here().p.v : sel.v) + 1}`, small = $('hint').textContent;
+  $('car-sura').textContent = index[sura - 1].ph;
+  $('car-verse').textContent = big;
+  $('car-hint').textContent = small === big ? '' : small.startsWith(big + ' · ') ? small.slice(big.length + 3) : small;
+  $('car-loop').setAttribute('aria-pressed', !set.rep);
+  $('car-rep').textContent = !set.rep ? 'activée' : set.rep === 1 ? 'coupée, versets à la suite' : `coupée, ${set.rep} fois ${set.then === 'next' ? 'puis suivant' : 'puis arrêt'}`;
+}
 function paint() {
   rows.forEach((r, i) => {
     r.box.classList.toggle('sel', pick ? pick.v === i : i >= sel.v && i <= sel.z);
@@ -102,8 +112,11 @@ function paint() {
 }
 function buttons() {
   const on = playing();
-  $('icon').setAttribute('d', on ? STOP : PLAY);
-  $('toggle').setAttribute('aria-label', on ? 'Pause' : 'Lecture');
+  for (const id of ['toggle', 'car-toggle']) {
+    $(id).querySelector('path').setAttribute('d', on ? STOP : PLAY);
+    $(id).setAttribute('aria-label', on ? 'Pause' : 'Lecture');
+  }
+  $('car').classList.toggle('playing', on);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
 }
 async function open(n) {
@@ -239,9 +252,10 @@ function play() {
 function stop() {
   wanted = false;
   audio.pause();
-  clearTimeout(rest);
-  rest = setTimeout(() => { note('repos'); awake.suspend(); }, REST);
+  doze();
 }
+// Vaut aussi quand iOS coupe le son lui-même (appel, Bluetooth perdu) : le signal d'éveil ne doit jamais rester sans fin.
+function doze() { clearTimeout(rest); rest = setTimeout(() => { note('repos'); awake.suspend(); }, REST); }
 
 // Si plus aucun son ne joue écran verrouillé, iOS endort la page et « reprendre » reste muet.
 // Un signal inaudible (Web Audio) tourne donc avec la récitation et continue un moment pendant les pauses.
@@ -312,7 +326,7 @@ function frame() {
   if (v !== now) {
     rows[now]?.box.classList.remove('now'); rows[v]?.box.classList.add('now');
     if (v !== null) {
-      meta();
+      meta(); car();
       // l'écran suit la lecture, sauf si la personne vient de le toucher
       if (now !== null && !document.hidden && Date.now() - touched > 4000) show(v, !matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
@@ -328,13 +342,13 @@ const span = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` :
 audio.addEventListener('emptied', () => { fresh = true; });
 audio.addEventListener('playing', () => { if (fresh) { fresh = false; commands(); } buttons(); if (!document.hidden) requestAnimationFrame(frame); });
 audio.addEventListener('timeupdate', () => { if (document.hidden) frame(); }); // titre de l'écran verrouillé
-audio.addEventListener('pause', () => { fresh = true; buttons(); frame(); if (document.hidden && wanted && !audio.ended && !cutAt) cutAt = Date.now(); });
+audio.addEventListener('pause', () => { fresh = true; doze(); buttons(); frame(); if (document.hidden && wanted && !audio.ended && !cutAt) cutAt = Date.now(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = playing() ? Date.now() : 0; cutAt = 0; return; }
   buttons(); requestAnimationFrame(frame);
   // Seulement en cas de problème : le son s'est arrêté sans qu'on le demande.
   $('report').hidden = !(hiddenAt && wanted && !playing());
-  $('report').textContent = `Le son s’est arrêté tout seul${cutAt ? ' après ' + span(cutAt - hiddenAt) : ''}, écran éteint. Touche Lecture pour reprendre.`;
+  $('report').textContent = `Le son s’est arrêté tout seul${cutAt ? ' après ' + span(cutAt - hiddenAt) : ''}, écran éteint. Un appel ou une coupure Bluetooth peut l’expliquer. Touche Lecture pour reprendre.`;
 });
 
 // ---------- journal technique (provisoire) ----------
@@ -379,23 +393,38 @@ for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
   pick = null; paint();
   if (chosen) start();
 };
-for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => {
-  const k = b.dataset.set, value = b.dataset.value;
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => change(b.dataset.set, b.dataset.value);
+function change(k, value) {
   set[k] = k === 'then' ? value : +value;
   if (k === 'ph' || k === 'fr') { paint(); return; }
   pick = null; paint();
   if (playing()) start(); else track = null;
-};
+}
 for (const b of document.querySelectorAll('[data-theme-set]')) b.onclick = () => { theme = b.dataset.themeSet; setTheme(theme); try { localStorage.theme = theme; } catch {} paint(); };
-$('toggle').onclick = () => playing() ? stop() : resume();
-$('prev').onclick = () => move(-1);
-$('next').onclick = () => move(1);
+for (const p of ['', 'car-']) {
+  $(p + 'toggle').onclick = () => playing() ? stop() : resume();
+  $(p + 'prev').onclick = () => move(-1);
+  $(p + 'next').onclick = () => move(1);
+}
+// ---------- mode voiture ----------
+let lamp = null, before = 1; // before : répétitions à remettre quand on coupe la boucle
+async function lampOn() { // l'écran reste allumé tant que le mode voiture est ouvert
+  try {
+    const l = await navigator.wakeLock?.request('screen');
+    if ($('car').open && !lamp) { lamp = l; l?.addEventListener('release', () => { if (lamp === l) lamp = null; }); } else l?.release();
+  } catch { /* refusé (batterie faible) : sans conséquence sur le son */ }
+}
+$('drive').onclick = () => { pick = null; paint(); $('car').showModal(); lampOn(); };
+$('car-quit').onclick = () => $('car').close();
+$('car').onclose = () => { lamp?.release(); lamp = null; show(sel.v); };
+$('car-loop').onclick = () => { if (set.rep) before = set.rep; change('rep', set.rep ? 0 : before); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('car').open && !lamp) lampOn(); });
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
   if (b.id === 'passage') { $('search').value = ''; list(); }
   $(b.dataset.open).showModal();
   if (b.id === 'passage') items.get(sura).b.scrollIntoView({ block: 'center' });
 };
-for (const d of document.querySelectorAll('dialog')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
+for (const d of document.querySelectorAll('dialog:not(#car)')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
 $('search').oninput = () => { list(); $('scroll').scrollTop = 0; };
 $('search').onkeydown = e => { if (e.key === 'Enter') { $('search').blur(); if ($('list').children.length === 1) $('list').firstChild.click(); } };
 $('list').onclick = async e => {
