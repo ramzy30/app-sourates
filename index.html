@@ -15,7 +15,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1 id="title"></h1><p id="reciter">Mishary Alafasy</p></header>
+<header>
+  <div class="row pickers"><select id="sura" aria-label="Sourate"></select><select id="reciter" aria-label="Récitateur"></select></div>
+  <h1 id="title"></h1><p id="basmala" lang="ar" hidden></p>
+</header>
 <p id="report" role="status" hidden></p>
 <main id="verses"></main>
 <footer id="sources"></footer>

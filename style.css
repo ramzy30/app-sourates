@@ -6,9 +6,10 @@ body{background:var(--bg);color:var(--ink);font:1rem/1.5 -apple-system,system-ui
 padding:calc(env(safe-area-inset-top) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 14.5rem);-webkit-text-size-adjust:100%}
 header{text-align:center;padding-bottom:1rem}
 h1{font:400 2rem/1.9 "Amiri Quran"}
-#reciter{color:var(--soft)}
+#basmala{font:400 1.75rem/2.4 "Amiri Quran";direction:rtl}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:.75rem;min-height:3rem;padding:0 .5rem;flex:1 1 0;min-width:0}
 #report{background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:.75rem 1rem;margin-bottom:1rem}
-.v{padding:1rem .25rem 1.25rem;border-top:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.v{content-visibility:auto;contain-intrinsic-size:auto 18rem;padding:1rem .25rem 1.25rem;border-top:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 .v .n{color:var(--soft);font-size:.875rem;font-variant-numeric:tabular-nums}
 .v.sel .n{color:var(--accent);font-weight:600}
 .ar{direction:rtl;font:400 2.125rem/2.5 "Amiri Quran";text-align:center}
