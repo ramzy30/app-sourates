@@ -1,9 +1,10 @@
 import { decode, buildTrack } from './audio.js';
+import { build } from './search.js';
 
 const RECITERS = {
-  alafasy: { name: 'Mishary Alafasy', dir: 'Alafasy_128kbps' },
-  basit: { name: 'Abdul Basit', dir: 'Abdul_Basit_Murattal_64kbps' },
-  husary: { name: 'Mahmoud Khalil Al-Husary', dir: 'Husary_64kbps' }
+  alafasy: { name: 'Mishary Alafasy', short: 'Alafasy', dir: 'Alafasy_128kbps' },
+  basit: { name: 'Abdul Basit', short: 'Abdul Basit', dir: 'Abdul_Basit_Murattal_64kbps' },
+  husary: { name: 'Mahmoud Khalil Al-Husary', short: 'Al-Husary', dir: 'Husary_64kbps' }
 };
 const CHUNK = 240; // secondes assemblées d'avance au maximum (environ 20 Mo)
 const FIRST = 90;  // secondes d'audio à télécharger au plus avant le premier son
@@ -21,6 +22,7 @@ const set = { rep: 0, then: 'next', pause: 1, speed: 1, ph: 1, fr: 1 };
 let mode = 'verse', pick = null, size = 1;
 // Passage : versets v à z, ou mots a à b du verset v. w : on avance mot à mot.
 const S = (v, z = v, a = null, b = null, w = a !== null) => ({ v, z, a, b, w });
+let theme = document.documentElement.dataset.theme;
 let sel = S(0), track = null, url = '', wanted = false, token = 0, after = null;
 
 const seg = v => verses[v].t[reciter];
@@ -28,8 +30,26 @@ const lastWord = v => verses[v].ar.length - 1;
 const wordable = v => !verses[v].x?.includes(reciter);
 
 // ---------- affichage ----------
-for (const i of index) $('sura').append(new Option(`${i.n}. ${i.ph}`, i.n));
-for (const [k, x] of Object.entries(RECITERS)) $('reciter').append(new Option(x.name, k));
+for (const [k, x] of Object.entries(RECITERS)) { const b = el('button', '', x.short); b.dataset.reciter = k; b.setAttribute('aria-label', x.name); $('reciter').append(b); }
+const search = build(index), items = new Map();
+for (const i of index) {
+  const b = el('button', 'item'), names = el('span', 'names'), ar = el('span', 'name-ar', i.ar), sub = el('span', 'sub');
+  ar.lang = 'ar'; b.dataset.sura = i.n;
+  names.append(el('span', 'name', i.ph), sub);
+  b.append(el('span', 'num', String(i.n)), names, ar);
+  items.set(i.n, { b, sub });
+}
+function list() {
+  const found = search($('search').value);
+  $('list').replaceChildren(...found.map(({ i, verse }) => {
+    const { b, sub } = items.get(i.n);
+    b.dataset.verse = verse ?? '';
+    sub.textContent = verse ? `Aller au verset ${verse}` : `${i.fr} · ${i.v} versets`;
+    b.setAttribute('aria-current', i.n === sura);
+    return b;
+  }));
+  $('none').hidden = !!found.length;
+}
 
 function row(v, i) {
   const box = el('section', 'v');
@@ -48,6 +68,7 @@ function row(v, i) {
 $('sources').innerHTML = 'Texte arabe : <a href="https://tanzil.net">Tanzil</a> (CC BY 3.0, reproduit sans modification). ' +
   'Phonétique : <a href="https://tanzil.net/trans/">Tanzil</a>, orthographe adaptée au français. ' +
   'Traduction : Rachid Maach, <a href="https://quranenc.com/fr/browse/french_rashid">QuranEnc.com</a>, version 1.0.6. ' +
+  'Noms français des sourates : <a href="https://www.npmjs.com/package/quran-cloud">quran-cloud</a> (CC BY-SA 4.0). ' +
   'Horodatages : <a href="https://github.com/cpfair/quran-align">quran-align</a> (CC BY 4.0). ' +
   'Audio : <a href="https://everyayah.com">EveryAyah</a>. Police : Amiri Quran (OFL).';
 
@@ -61,6 +82,8 @@ function paint() {
       pick ? pick.w === w && pick.v === i : i === sel.v && sel.a !== null && w >= sel.a && w <= sel.b));
   });
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  for (const b of document.querySelectorAll('[data-reciter]')) b.setAttribute('aria-pressed', b.dataset.reciter === reciter);
+  for (const b of document.querySelectorAll('[data-theme-set]')) b.setAttribute('aria-pressed', b.dataset.themeSet === theme);
   for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', b.dataset.value === String(set[b.dataset.set]));
   const times = set.rep ? set.rep + '×' : '∞';
   $('repeat').textContent = times;
@@ -88,11 +111,12 @@ async function open(n) {
   say('Chargement…');
   let d;
   try { const r = await fetch(`data/${n}.json`); if (!r.ok) throw 0; d = await r.json(); }
-  catch { say('Sourate indisponible. Vérifie ta connexion.'); $('sura').value = sura; return; }
+  catch { say('Sourate indisponible. Vérifie ta connexion.'); return; }
   sura = n; track = null; pick = null; after = null; lit = null; now = null; step = null;
   sel = S(0); size = 1; pcm = new Map();
   verses = d.verses.map((v, i) => ({ ...v, n: i + 1 }));
   $('title').textContent = index[n - 1].ar; $('title').lang = 'ar';
+  $('subtitle').textContent = `${index[n - 1].ph} · ${index[n - 1].fr} · ${verses.length} versets`;
   $('basmala').textContent = d.basmala ?? ''; $('basmala').hidden = !d.basmala;
   rows = verses.map(row);
   $('verses').replaceChildren(...rows.map(r => r.box));
@@ -362,20 +386,35 @@ for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => {
   pick = null; paint();
   if (playing()) start(); else track = null;
 };
+for (const b of document.querySelectorAll('[data-theme-set]')) b.onclick = () => { theme = b.dataset.themeSet; setTheme(theme); try { localStorage.theme = theme; } catch {} paint(); };
 $('toggle').onclick = () => playing() ? stop() : resume();
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
-for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => $(b.dataset.open).showModal();
-for (const d of document.querySelectorAll('dialog')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
-$('sura').onchange = () => open(+$('sura').value);
-$('jump').onchange = () => { // va au verset, et le lit si le son tournait
-  const on = playing();
-  size = 1; sel = S(+$('jump').value); pick = null; track = null;
-  paint(); show(sel.v); if (on) start(); else audio.removeAttribute('src');
+for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
+  if (b.id === 'passage') { $('search').value = ''; list(); }
+  $(b.dataset.open).showModal();
+  if (b.id === 'passage') items.get(sura).b.scrollIntoView({ block: 'center' });
 };
-$('reciter').onchange = () => { // le passage reste choisi
+for (const d of document.querySelectorAll('dialog')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
+$('search').oninput = () => { list(); $('scroll').scrollTop = 0; };
+$('search').onkeydown = e => { if (e.key === 'Enter') { $('search').blur(); if ($('list').children.length === 1) $('list').firstChild.click(); } };
+$('list').onclick = async e => {
+  const b = e.target.closest('.item'); if (!b) return;
+  const n = +b.dataset.sura, verse = +b.dataset.verse;
+  $('d-passage').close();
+  if (n !== sura) await open(n);
+  if (verse && n === sura) jump(verse - 1);
+};
+$('jump').onchange = () => { $('d-passage').close(); jump(+$('jump').value); };
+function jump(v) { // va au verset, et le lit si le son tournait
   const on = playing();
-  reciter = $('reciter').value; pcm = new Map(); track = null; token++; after = null; pick = null;
+  size = 1; sel = S(v); pick = null; track = null;
+  paint(); show(sel.v); if (on) start(); else audio.removeAttribute('src');
+}
+$('reciter').onclick = e => { // le passage reste choisi
+  const b = e.target.closest('button'), on = playing();
+  if (!b || b.dataset.reciter === reciter) return;
+  reciter = b.dataset.reciter; pcm = new Map(); track = null; token++; after = null; pick = null;
   if (sel.a !== null) sel = snap(sel.v, sel.a, sel.b);
   paint(); if (on) start(); else audio.removeAttribute('src');
 };
