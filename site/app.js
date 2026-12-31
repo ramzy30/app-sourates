@@ -1,5 +1,6 @@
 import { decode, buildTrack } from './audio.js';
 import { build } from './search.js';
+import * as offline from './offline.js';
 
 const RECITERS = {
   alafasy: { name: 'Mishary Alafasy', short: 'Alafasy', dir: 'Alafasy_128kbps' },
@@ -19,6 +20,7 @@ const index = await (await fetch('data/index.json')).json();
 let sura = 1, reciter = 'alafasy', verses = [], rows = [], pcm = new Map();
 // rep : 1 = lecture normale, 0 = en boucle. then : 'next' ou 'stop' après les répétitions.
 const set = { rep: 0, then: 'next', pause: 1, speed: 1, ph: 1, fr: 1 };
+let before = 1;
 let mode = 'verse', pick = null, size = 1;
 // Passage : versets v à z, ou mots a à b du verset v. w : on avance mot à mot.
 const S = (v, z = v, a = null, b = null, w = a !== null) => ({ v, z, a, b, w });
@@ -40,6 +42,10 @@ for (const i of index) {
   items.set(i.n, { b, sub });
 }
 function list() {
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
+  $('search').hidden = tab !== 'all';
+  $('act').hidden = $('act-note').hidden = true;
+  if (tab !== 'all') { (tab === 'fav' ? favourites : downloads)(); return; }
   const found = search($('search').value);
   $('list').replaceChildren(...found.map(({ i, verse }) => {
     const { b, sub } = items.get(i.n);
@@ -48,7 +54,86 @@ function list() {
     b.setAttribute('aria-current', i.n === sura);
     return b;
   }));
+  $('none').textContent = 'Aucune sourate trouvée. Essaie son numéro ou un autre nom.';
   $('none').hidden = !!found.length;
+}
+let tab = 'all';
+const read = (k, or) => { try { return JSON.parse(localStorage[k]) ?? or; } catch { return or; } };
+const write = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch { /* stockage refusé : rien n'est gardé */ } };
+// Ligne avec un bouton pour effacer, en deux touchers pour éviter les accidents.
+function entry(n, title, sub, go, erase) {
+  const box = el('div', 'entry'), b = el('button', 'item'), names = el('span', 'names'), x = el('button', 'erase', '×');
+  names.append(el('span', 'name', title), el('span', 'sub', sub));
+  b.append(el('span', 'num', String(n)), names); b.onclick = go;
+  x.setAttribute('aria-label', `Effacer ${title}, ${sub}`);
+  x.onclick = () => { if (x.classList.contains('sure')) erase(); else { x.classList.add('sure'); x.textContent = 'Effacer ?'; } };
+  box.append(b, x);
+  return box;
+}
+function fill(found, empty) {
+  $('list').replaceChildren(...found);
+  $('none').textContent = empty; $('none').hidden = !!found.length;
+}
+// ---------- favoris : sourate + passage ----------
+let favs = read('fav', []);
+if (!Array.isArray(favs)) favs = [];
+favs = favs.filter(f => f && index[f.n - 1] && Number.isInteger(f.v));
+const same = (f, g) => ['n', 'v', 'z', 'a', 'b'].every(k => f[k] === g[k]);
+function favourites() {
+  const me = { n: sura, ...sel }, has = favs.some(f => same(f, me));
+  $('act').hidden = !verses.length;
+  $('act').disabled = has;
+  $('act').textContent = has ? 'Passage en cours déjà gardé' : `Garder ${index[sura - 1].ph}, ${nameOf(sel).replace(/^V/, 'v')}`;
+  $('act').onclick = () => { favs.unshift(me); write('fav', favs); list(); };
+  fill(favs.map(f => entry(f.n, index[f.n - 1].ph, nameOf(f), async () => {
+    $('d-passage').close();
+    hush(); // le son doit être débloqué dans le geste, avant de charger
+    if (await open(f.n, f)) start();
+  }, () => { favs = favs.filter(g => g !== f); write('fav', favs); list(); })), 'Aucun favori. Choisis un passage, puis garde-le ici.');
+}
+// ---------- hors ligne ----------
+let job = null, jobNote = ''; // téléchargement en cours : { n, dir, stop, done, total }
+const urlOf = (dir, n, i) => `https://everyayah.com/data/${dir}/${pad(n)}${pad(i + 1)}.mp3`;
+async function downloads() {
+  const have = await offline.kept().catch(() => new Map());
+  if (tab !== 'off') return;
+  const { dir, short } = RECITERS[reciter], n = sura, got = have.get(`${dir}/${n}`) ?? 0, act = $('act');
+  const mo = verses.length ? Math.max(1, Math.round(verses.reduce((s, v) => s + v.t[reciter].at(-1)[3], 0) / 8e6 * /_(\d+)kbps/.exec(dir)[1])) : 0;
+  act.hidden = !verses.length || !offline.ready;
+  act.disabled = !job && got === index[n - 1].v;
+  act.textContent = job ? `Arrêter (${index[job.n - 1].ph}, ${Math.floor(100 * job.done / job.total)} %)`
+    : act.disabled ? `${index[n - 1].ph} par ${short} : déjà téléchargée`
+    : `${got ? 'Reprendre' : 'Télécharger'} ${index[n - 1].ph} par ${short}, environ ${mo} Mo`;
+  act.onclick = () => job ? job.stop.abort() : fetchSura(n, dir);
+  $('act-note').textContent = job ? 'Garde l’application ouverte pendant le téléchargement.' : jobNote;
+  $('act-note').hidden = !$('act-note').textContent;
+  const found = Object.entries(RECITERS).flatMap(([k, r]) => index.filter(i => have.get(`${r.dir}/${i.n}`)).map(i => {
+    const c = have.get(`${r.dir}/${i.n}`), busy = job?.n === i.n && job.dir === r.dir;
+    return entry(i.n, i.ph, `${r.short} · ${c === i.v ? 'complète' : `${c} versets sur ${i.v}`}`, async () => {
+      $('d-passage').close();
+      if (k !== reciter) voice(k);
+      if (i.n !== sura || !verses.length) await open(i.n);
+    }, async () => { if (busy) job?.stop.abort(); await offline.remove(r.dir, i.n); list(); });
+  }));
+  fill(found.sort((a, b) => a.querySelector('.num').textContent - b.querySelector('.num').textContent), 'Aucune sourate téléchargée.');
+}
+async function fetchSura(n, dir) {
+  const total = index[n - 1].v, mine = job = { n, dir, stop: new AbortController(), done: 0, total };
+  jobNote = ''; list();
+  const lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  try {
+    await offline.download(`data/${n}.json`, Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
+      mine.done = done;
+      if (tab === 'off' && $('d-passage').open) $('act').textContent = `Arrêter (${index[n - 1].ph}, ${Math.floor(100 * done / total)} %)`;
+    });
+    jobNote = `${index[n - 1].ph} s’écoute maintenant sans réseau.`;
+  } catch (e) {
+    mine.stop.abort();
+    jobNote = e.name === 'AbortError' ? 'Téléchargement arrêté. Ce qui est fait est gardé.'
+      : e.name === 'QuotaExceededError' ? 'Plus assez de place sur le téléphone. Efface une sourate, puis réessaie.'
+      : 'Téléchargement interrompu. Vérifie ta connexion, puis reprends.';
+  }
+  lock?.release(); job = null; list();
 }
 
 function row(v, i) {
@@ -105,6 +190,8 @@ function paint() {
   document.body.classList.toggle('no-fr', !set.fr);
   $('where').textContent = `${index[sura - 1].ph} · ${RECITERS[reciter].name}`;
   $('jump').value = sel.v;
+  if (verses.length) write('state', { n: sura, reciter, sel: { ...sel, size, mode }, set, before });
+  if (!verses.length) return; // rien d'ouvert : le message affiché reste
   const h = here(), count = set.rep > 1 && h?.p.sel ? ` · ${h.p.r + 1} sur ${set.rep}` : '';
   say(pick ? (mode === 'words' ? 'Touche maintenant le dernier mot' : 'Touche maintenant le dernier verset')
     : nameOf(sel) + (mode === 'words' && sel.a === null ? '. Touche le premier mot, puis le dernier'
@@ -119,15 +206,20 @@ function buttons() {
   $('car').classList.toggle('playing', on);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
 }
-async function open(n) {
-  stop(); token++;
+async function open(n, at) { // at : passage à retrouver ; rend true si la sourate est ouverte
+  stop();
+  const mine = ++token;
   say('Chargement…');
   let d;
   try { const r = await fetch(`data/${n}.json`); if (!r.ok) throw 0; d = await r.json(); }
-  catch { say('Sourate indisponible. Vérifie ta connexion.'); return; }
+  catch { if (mine === token && !verses.length) paint(); if (mine === token) say('Sourate indisponible sans réseau. Vérifie ta connexion.'); return false; }
+  if (mine !== token) return false;
   sura = n; track = null; pick = null; after = null; lit = null; now = null; step = null;
-  sel = S(0); size = 1; pcm = new Map();
+  pcm = new Map();
   verses = d.verses.map((v, i) => ({ ...v, n: i + 1 }));
+  sel = at ? valid(at) : S(0);
+  size = at?.size ?? (sel.a === null ? sel.z - sel.v + 1 : sel.b - sel.a + 1);
+  if (at) mode = sel.a !== null || (sel.w && mode === 'words') ? 'words' : sel.z > sel.v ? 'range' : at.mode ?? 'verse';
   $('title').textContent = index[n - 1].ar; $('title').lang = 'ar';
   $('subtitle').textContent = `${index[n - 1].ph} · ${index[n - 1].fr} · ${verses.length} versets`;
   $('basmala').textContent = d.basmala ?? ''; $('basmala').hidden = !d.basmala;
@@ -135,9 +227,17 @@ async function open(n) {
   $('verses').replaceChildren(...rows.map(r => r.box));
   $('jump').replaceChildren(...verses.map((v, i) => new Option('Verset ' + v.n, i)));
   scrollTo(0, 0); paint();
-  load(0).catch(() => {});
+  if (at) show(sel.v);
+  load(sel.v).catch(() => {});
+  return true;
 }
-const show = (v, smooth) => rows[v].box.scrollIntoView({ block: rows[v].box.offsetHeight > innerHeight * 0.55 ? 'start' : 'center', behavior: smooth ? 'smooth' : 'auto' });
+function valid(s) { // un passage enregistré reste utilisable même si les données changent
+  const top = verses.length - 1, v = Math.min(Math.max(0, s.v | 0), top);
+  if (s.a === null || s.a === undefined) return S(v, Math.min(Math.max(v, s.z | 0), top), null, null, !!s.w);
+  const a = Math.min(Math.max(0, s.a | 0), lastWord(v));
+  return snap(v, a, Math.min(Math.max(a, s.b | 0), lastWord(v)));
+}
+const show = (v, smooth) => rows[v]?.box.scrollIntoView({ block: rows[v].box.offsetHeight > innerHeight * 0.55 ? 'start' : 'center', behavior: smooth ? 'smooth' : 'auto' });
 
 // ---------- passages ----------
 function snap(v, a, b) { // aligne sur les mots réellement datés
@@ -158,7 +258,7 @@ const pad = n => String(n).padStart(3, '0');
 function load(i) {
   const map = pcm;
   if (!map.has(i)) {
-    const job = decode(`https://everyayah.com/data/${RECITERS[reciter].dir}/${pad(sura)}${pad(i + 1)}.mp3`).then(d => (job.done = d));
+    const job = decode(urlOf(RECITERS[reciter].dir, sura, i)).then(d => (job.done = d));
     map.set(i, job);
     job.catch(() => map.delete(i));
   }
@@ -198,6 +298,7 @@ function cut(p) {
   return { ...base, from: x[0] ? x[2] / 1000 - PRE : 0, to: y === t.at(-1) && !verses[p.v].e?.includes(reciter) ? 1e9 : y[3] / 1000 + POST };
 }
 async function start(from) {
+  if (!verses.length) { hush(); if (!await open(sura)) return; }
   if (!from) {
     if (mode === 'words' && set.rep && sel.a === null) sel = firstWords(sel.v);
     from = { sel, r: 0, k: 0 };
@@ -206,9 +307,7 @@ async function start(from) {
   wanted = true; after = null;
   if (!need.every(i => pcm.get(i)?.done)) {
     // iOS n'autorise le son que dans le geste : on l'ouvre avec un silence, puis on place la vraie piste.
-    setTrack(buildTrack([{ pcm: new Float32Array(22050), from: 0, to: 1, pause: 0, sel: null }]), true);
-    awake.resume().catch(() => {});
-    audio.play().catch(() => {});
+    hush();
     say('Chargement de l’audio…');
     try { await Promise.all(need.map(load)); }
     catch { if (mine === token) { stop(); track = null; say('Audio indisponible. Vérifie ta connexion, puis réessaie.'); } return; }
@@ -219,6 +318,11 @@ async function start(from) {
   step = null;
   meta(); paint(); play();
   prepare(need);
+}
+function hush() {
+  setTrack(buildTrack([{ pcm: new Float32Array(22050), from: 0, to: 1, pause: 0, sel: null }]), true);
+  awake.resume().catch(() => {});
+  audio.play().catch(() => {});
 }
 // Garde peu de versets en mémoire et charge d'avance ceux de la piste suivante.
 function prepare(keep) {
@@ -272,6 +376,7 @@ let rest = 0;
 const playing = () => !audio.paused;
 const resume = () => track?.map[0].p.sel ? play() : start();
 function move(d) {
+  if (!verses.length) return start();
   const s = here()?.p.sel ?? sel, n = verses.length, wide = s.z - s.v + 1;
   if (wide > 1) { // plage : on décale de sa longueur
     const v = d > 0 ? (s.z + 1 < n ? s.z + 1 : 0) : (s.v ? Math.max(0, s.v - size) : Math.max(0, n - size));
@@ -407,7 +512,7 @@ for (const p of ['', 'car-']) {
   $(p + 'next').onclick = () => move(1);
 }
 // ---------- mode voiture ----------
-let lamp = null, before = 1; // before : répétitions à remettre quand on coupe la boucle
+let lamp = null; // before : répétitions à remettre quand on coupe la boucle
 async function lampOn() { // l'écran reste allumé tant que le mode voiture est ouvert
   try {
     const l = await navigator.wakeLock?.request('screen');
@@ -420,18 +525,19 @@ $('car').onclose = () => { lamp?.release(); lamp = null; show(sel.v); };
 $('car-loop').onclick = () => { if (set.rep) before = set.rep; change('rep', set.rep ? 0 : before); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('car').open && !lamp) lampOn(); });
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
-  if (b.id === 'passage') { $('search').value = ''; list(); }
+  if (b.dataset.open === 'd-passage') { tab = 'all'; $('search').value = ''; list(); }
   $(b.dataset.open).showModal();
-  if (b.id === 'passage') items.get(sura).b.scrollIntoView({ block: 'center' });
+  if (b.dataset.open === 'd-passage') items.get(sura).b.scrollIntoView({ block: 'center' });
 };
 for (const d of document.querySelectorAll('dialog:not(#car)')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; list(); $('scroll').scrollTop = 0; };
 $('search').oninput = () => { list(); $('scroll').scrollTop = 0; };
 $('search').onkeydown = e => { if (e.key === 'Enter') { $('search').blur(); if ($('list').children.length === 1) $('list').firstChild.click(); } };
 $('list').onclick = async e => {
-  const b = e.target.closest('.item'); if (!b) return;
+  const b = e.target.closest('.item'); if (!b || tab !== 'all') return;
   const n = +b.dataset.sura, verse = +b.dataset.verse;
   $('d-passage').close();
-  if (n !== sura) await open(n);
+  if (n !== sura || !verses.length) await open(n);
   if (verse && n === sura) jump(verse - 1);
 };
 $('jump').onchange = () => { $('d-passage').close(); jump(+$('jump').value); };
@@ -440,11 +546,35 @@ function jump(v) { // va au verset, et le lit si le son tournait
   size = 1; sel = S(v); pick = null; track = null;
   paint(); show(sel.v); if (on) start(); else audio.removeAttribute('src');
 }
-$('reciter').onclick = e => { // le passage reste choisi
-  const b = e.target.closest('button'), on = playing();
-  if (!b || b.dataset.reciter === reciter) return;
-  reciter = b.dataset.reciter; pcm = new Map(); track = null; token++; after = null; pick = null;
+$('reciter').onclick = e => {
+  const b = e.target.closest('button');
+  if (b && b.dataset.reciter !== reciter) { voice(b.dataset.reciter); if (tab === 'off') list(); }
+};
+function voice(k) { // le passage reste choisi
+  const on = playing();
+  reciter = k; pcm = new Map(); track = null; token++; after = null; pick = null;
   if (sel.a !== null) sel = snap(sel.v, sel.a, sel.b);
   paint(); if (on) start(); else audio.removeAttribute('src');
-};
-await open(1);
+}
+
+// ---------- reprise à la réouverture ----------
+const past = read('state', null);
+if (past && index[past.n - 1]) {
+  if (RECITERS[past.reciter]) reciter = past.reciter;
+  for (const b of document.querySelectorAll('[data-set]')) { // seules les valeurs proposées à l'écran sont acceptées
+    const k = b.dataset.set; if (String(past.set?.[k]) === b.dataset.value) set[k] = k === 'then' ? b.dataset.value : +b.dataset.value;
+  }
+  if ([1, 3, 5, 10].includes(past.before)) before = past.before;
+  sura = past.n;
+  if (past.sel?.mode === 'words') mode = 'words';
+  await open(past.n, past.sel ?? undefined);
+} else await open(1);
+
+// ---------- ouverture sans réseau et mises à jour ----------
+if ('serviceWorker' in navigator) {
+  const old = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { // nouvelle version : tout de suite, sauf si l'app sert déjà
+    if (old && !track && !job && !document.querySelector('dialog[open]')) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+}
