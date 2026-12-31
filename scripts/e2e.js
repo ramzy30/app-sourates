@@ -16,7 +16,13 @@ const d=s.d;await w(1000*d*3);s=await st(p);ok('boucle x3 native',!s.p&&s.s>=3&&
 await p.screenshot({path:T+'/light.png'});
 await p.tap('[data-mode=words]');await p.tap('[data-v="4"] .ar .w >> nth=1');await w(100);await p.screenshot({path:T+'/pick.png'});await p.tap('[data-v="4"] .ph .w >> nth=2');await w(500);s=await st(p);
 ok('mots 2-3 du v5',!s.p&&Math.abs(s.d-(2.870-.980+.08+1))<.01&&/mots 2 à 3/.test(s.h),JSON.stringify(s));
-await p.evaluate(()=>__h.nexttrack());await w(500);s=await st(p);ok('suivant (volant)',!s.p&&s.h.startsWith('Verset 6'),s.h);
+await p.tap('[data-rep="3"]');await w(700);s=await st(p);ok('mots 3x puis suivant',!s.p&&s.d>100&&/mots 2 à 3/.test(s.h),JSON.stringify(s));
+await p.evaluate(()=>{__a.currentTime=3*2.97+1});await w(500);s=await st(p);ok('apres les mots, verset 6 entier',s.on[0]?.startsWith('5:')&&s.h.startsWith('Verset 6'),JSON.stringify(s));
+await p.tap('[data-rep="0"]');await w(400);s=await st(p);ok('retour en boucle v6',!s.p&&Math.abs(s.d-6.1)<1,`${s.d}`);
+await p.tap('[data-v="4"] .ar .w >> nth=3');await p.tap('[data-v="4"] .ar .w >> nth=3');await w(400);await p.tap('[data-mode=verse]');await w(500);s=await st(p);ok('Mots vers Verset : lit le verset du mot',!s.p&&s.d>7&&s.h==='Verset 5',JSON.stringify(s));
+await p.tap('[data-mode=words]');await p.tap('[data-v="1"] .ar .w >> nth=0');await p.tap('[data-mode=verse]');await w(500);s=await st(p);ok('idem avec un seul mot touche',!s.p&&s.h==='Verset 2',s.h);
+ok('titre et commandes',await p.evaluate(()=>navigator.mediaSession.metadata.title==='Al-Faatiha, verset 2'&&!!__h.nexttrack&&!!__h.previoustrack&&!__h.seekforward&&!__h.seekbackward));
+await p.tap('[data-v="4"] .n');await w(300);await p.evaluate(()=>__h.nexttrack());await w(500);s=await st(p);ok('suivant (volant)',!s.p&&s.h.startsWith('Verset 6'),s.h);
 await p.evaluate(()=>__h.pause());await w(200);ok('pause',(await st(p)).p);await p.evaluate(()=>__h.play());await w(300);ok('reprise',!(await st(p)).p);
 await p.tap('[data-rep="3"]');await w(700);s=await st(p);ok('3x assemble',!s.p&&s.d>150,`${s.d}`);
 await p.evaluate(()=>{__a.currentTime=3*(5.12+1)+3});await w(500);s=await st(p);ok('passe au verset suivant',s.on[0]?.startsWith('6:'),JSON.stringify(s.on));

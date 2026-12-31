@@ -39,7 +39,7 @@ export function buildTrack(parts) {
       const g = Math.min(1, i / fade, (len - i) / fade);
       pcm[o + i] = Math.max(-1, Math.min(1, p.pcm[a + i] * g)) * 32767;
     }
-    map.push({ at: o / RATE, end: (o + len) / RATE, from: a / RATE, verse: p.verse });
+    map.push({ at: o / RATE, end: (o + len) / RATE, from: a / RATE, verse: p.verse, a: p.a, b: p.b });
     o += len + gap;
   }
   return { blob: new Blob([view.buffer], { type: 'audio/wav' }), map, duration: total / RATE };

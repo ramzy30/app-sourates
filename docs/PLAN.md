@@ -1,9 +1,9 @@
 # Plan
-État : étape 1 en ligne (https://ramzy30.github.io/app-sourates/) et testée dans Chromium ; reste le test de l’utilisateur sur iPhone, écran verrouillé.
+État : étape 1 réussie sur l'iPhone de l'utilisateur (Safari et écran d'accueil, écran verrouillé) ; corrections en ligne (https://ramzy30.github.io/app-sourates/), boutons précédent/suivant à confirmer sur iPhone.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
-- [ ] 1 Preuve : Al-Fatiha, Alafasy, boucle verset et mots, mot illuminé, en ligne ; réussie si 5 min écran verrouillé, dans Safari ET depuis l'écran d'accueil
+- [x] 1 Preuve : Al-Fatiha, Alafasy, boucle verset et mots, mot illuminé, en ligne ; réussie si 5 min écran verrouillé, dans Safari ET depuis l'écran d'accueil
 - [ ] 2 Données : 114 sourates, 3 récitateurs, tests au vert, rapport d'anomalies
 - [ ] 3 Lecteur : sélection, réglages, 3 lignes, illumination
 - [ ] 4 Design, liste, recherche
@@ -42,16 +42,19 @@
 - Notes du traducteur affichées sous le verset, repliées (la licence interdit de les supprimer)
 
 ## Risques et anomalies
-- R1 iPhone : bug WebKit 198277, audio coupé écran verrouillé pour les apps de l'écran d'accueil ; état actuel inconnu ; repli : usage dans l'onglet Safari
+- R1 levé : la boucle tient écran verrouillé, dans Safari et depuis l'écran d'accueil
 - R2 Répétitions du récitateur : non marquées dans quran-align ; ex. Alafasy 78:40, dernier mot fini à 26,3 s sur 33,7 s ; étape 2 : détecter les versets suspects, puis boucle verset seule si la boucle de mots n'est pas fiable
 - R3 Horodatages : mots manquants dans 7 versets (Alafasy), 14 (Abdul Basit), 4 (Husary) ; quelques segments groupent plusieurs mots
 - R4 Horodatages : indice hors verset sur 2 versets par récitateur (10:1, 13:1 ; 11:1, 13:1 ; 12:1, 15:1) ; cause à trouver à l'étape 2
 - R5 Audio sans licence écrite : usage gratuit, non commercial, crédits ; à revoir avant toute monétisation
-- R6 Coupe au mot : récitation liée, l'attaque ou la fin d'un mot peut être tronquée ; petite marge et fondu à régler à l'étape 1
+- R6 levé sur Al-Fatiha : coupe au mot jugée bonne (marges 30 ms avant, 50 ms après, fondu 20 ms)
 - R7 Verset long (2:282 Husary, 260 s) : mémoire de l'iPhone à surveiller
 
 ## Demandes en cours de route
 - Évolution (fondations, traitée tout de suite) : l'utilisateur ne veut rien faire lui-même ; règle ajoutée à CLAUDE.md
+- Correction (étape 1, faite) : écran verrouillé, ±10 s au lieu de précédent/suivant ; cause : commandes déclarées avant la lecture, iOS remet ses boutons par défaut ; elles sont redéclarées à chaque démarrage
+- Correction (étape 1, faite) : « 3× puis suivant » ignoré en mode Mots ; désormais mots 3 fois, puis versets suivants 3 fois chacun
+- Évolution (étape 1, faite) : passer de Mots à Verset lance le verset du mot choisi
 
 ## Backlog après V1
 - (vide)

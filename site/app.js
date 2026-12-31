@@ -64,20 +64,20 @@ const load = i => pcm[i] ??= decode(AUDIO + `001${String(verses[i].n).padStart(3
   .then(d => (pcm[i].done = d)).catch(e => { pcm[i] = undefined; throw e; });
 
 function parts() {
-  const whole = i => ({ pcm: pcm[i].done, from: 0, to: 1e9, pause: PAUSE, verse: i });
+  const whole = i => ({ pcm: pcm[i].done, from: 0, to: 1e9, pause: PAUSE, verse: i, a: null, b: null });
+  let first = whole(sel.v);
   if (sel.a !== null) {
     const seg = verses[sel.v].seg;
-    const first = seg.find(s => sel.a < s[1]), last = seg.find(s => sel.b < s[1]);
-    return [{ ...whole(sel.v), from: first[0] ? first[2] / 1000 - PRE : 0, to: last === seg.at(-1) ? 1e9 : last[3] / 1000 + POST }];
+    const x = seg.find(s => sel.a < s[1]), y = seg.find(s => sel.b < s[1]);
+    first = { ...first, a: sel.a, b: sel.b, from: x[0] ? x[2] / 1000 - PRE : 0, to: y === seg.at(-1) ? 1e9 : y[3] / 1000 + POST };
   }
-  if (!rep) return [whole(sel.v)];
+  if (!rep) return [first];
   // Tout est assemblé d'avance : aucun JavaScript n'est nécessaire pour changer de verset, écran verrouillé.
-  const order = verses.map((_, i) => (sel.v + i) % verses.length);
-  return order.flatMap(i => Array.from({ length: rep }, () => whole(i)));
+  return verses.flatMap((_, k) => Array(rep).fill(k ? whole((sel.v + k) % verses.length) : first));
 }
 
 async function start() {
-  const mine = ++token, need = sel.a === null && rep ? verses.map((_, i) => i) : [sel.v];
+  const mine = ++token, need = rep ? verses.map((_, i) => i) : [sel.v];
   wanted = true;
   if (!need.every(i => pcm[i]?.done)) {
     // iOS n'autorise le son que dans le geste : on l'ouvre avec un silence, puis on place la vraie piste.
@@ -115,15 +115,19 @@ const toggle = () => audio.paused ? (track?.map[0].verse != null ? play() : star
 function meta() {
   if (!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: `${data.name}, ${sel.a !== null || !rep ? 'verset ' + verses[sel.v].n : '3× chaque verset'}`,
+    title: `${data.tname}, verset ${verses[here()?.verse ?? sel.v].n}`,
     artist: 'Mishary Alafasy', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
   });
 }
-if ('mediaSession' in navigator) {
-  const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
-  on('play', play); on('pause', stop);
-  on('previoustrack', () => move(-1)); on('nexttrack', () => move(1));
+// iOS oublie les commandes déclarées avant que le son joue et affiche alors ses boutons ±10 s :
+// on les efface puis on les redéclare à chaque démarrage, sans jamais déclarer d'avance ou de retour rapide.
+function commands() {
+  if (!('mediaSession' in navigator)) return;
+  const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
+  set('seekbackward', null); set('seekforward', null);
+  for (const [a, f] of [['play', play], ['pause', stop], ['previoustrack', () => move(-1)], ['nexttrack', () => move(1)]]) { set(a, null); set(a, f); }
 }
+commands();
 if (navigator.audioSession) navigator.audioSession.type = 'playback';
 
 // ---------- illumination (currentTime ne sert qu'à l'affichage) ----------
@@ -132,14 +136,14 @@ function here() {
   if (!track) return null;
   const t = audio.currentTime;
   const m = track.map.findLast(x => x.at <= t);
-  return m && { verse: m.verse, ms: (Math.min(t, m.end) - m.at + m.from) * 1000, over: t >= m.end };
+  return m && { verse: m.verse, a: m.a, b: m.b, ms: (Math.min(t, m.end) - m.at + m.from) * 1000, over: t >= m.end };
 }
 function frame() {
   const h = here();
   let word = null, p = 0;
   if (h && h.verse !== null && !h.over && track) {
     const s = verses[h.verse].seg.findLast(x => x[2] <= h.ms);
-    if (s && (sel.a === null || (s[0] >= sel.a && s[0] <= sel.b))) { word = { v: h.verse, a: s[0], b: s[1] }; p = Math.min(1, (h.ms - s[2]) / (s[3] - s[2])); }
+    if (s && (h.a === null || (s[0] >= h.a && s[0] <= h.b))) { word = { v: h.verse, a: s[0], b: s[1] }; p = Math.min(1, (h.ms - s[2]) / (s[3] - s[2])); }
   }
   const key = word && `${word.v}:${word.a}`;
   if (key !== lit?.key) {
@@ -149,15 +153,22 @@ function frame() {
   }
   lit?.spans.forEach(s => s.style.setProperty('--p', p.toFixed(3)));
   const v = h && !audio.paused ? h.verse : null;
-  if (v !== now) { rows[now]?.box.classList.remove('now'); rows[v]?.box.classList.add('now'); now = v; }
+  if (v !== now) { rows[now]?.box.classList.remove('now'); rows[v]?.box.classList.add('now'); now = v;
+    if (v !== null) {
+      if (rep && !pick) { sel = { v, a: h.a, b: h.b }; paint(); }
+      meta();
+    }
+  }
   if (!audio.paused && !document.hidden) requestAnimationFrame(frame);
 }
 
 // ---------- compte rendu après verrouillage ----------
 let hiddenAt = 0, cutAt = 0;
 const span = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
-audio.addEventListener('playing', () => { buttons(); if (!document.hidden) requestAnimationFrame(frame); });
-audio.addEventListener('pause', () => { buttons(); frame(); if (document.hidden && wanted && !cutAt) cutAt = Date.now(); });
+let fresh = true; // pas à chaque tour de boucle, seulement après une nouvelle piste ou une pause
+audio.addEventListener('emptied', () => { fresh = true; });
+audio.addEventListener('playing', () => { if (fresh) { fresh = false; commands(); } buttons(); if (!document.hidden) requestAnimationFrame(frame); });
+audio.addEventListener('pause', () => { fresh = true; buttons(); frame(); if (document.hidden && wanted && !cutAt) cutAt = Date.now(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = !audio.paused ? Date.now() : 0; cutAt = 0; return; }
   buttons(); requestAnimationFrame(frame);
@@ -181,11 +192,17 @@ $('verses').addEventListener('click', e => {
   sel = { v, a: Math.min(pick.w, w), b: Math.max(pick.w, w) }; pick = null;
   paint(); start();
 });
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; pick = null; paint(); });
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  const chosen = mode === 'words' && b.dataset.mode === 'verse' && (pick || sel.a !== null);
+  mode = b.dataset.mode;
+  if (chosen) sel = { v: pick?.v ?? sel.v, a: null, b: null }; // le verset du mot choisi démarre tout de suite
+  pick = null; paint();
+  if (chosen) start();
+});
 document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => {
   const v = here()?.verse ?? sel.v;
-  rep = +b.dataset.rep; sel = rep ? { v, a: null, b: null } : { ...sel, v }; pick = null;
-  if (rep) mode = 'verse';
+  rep = +b.dataset.rep; pick = null;
+  if (v !== sel.v) sel = { v, a: null, b: null };
   paint(); if (!audio.paused) start(); else track = null;
 });
 $('toggle').onclick = toggle;
