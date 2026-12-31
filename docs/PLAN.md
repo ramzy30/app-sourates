@@ -1,5 +1,5 @@
 # Plan
-État : étape 7 en ligne (https://ramzy30.github.io/app-sourates/) ; dernière validation de l'utilisateur attendue sur iPhone, puis V1 terminée.
+État : étape 7 en ligne (https://ramzy30.github.io/app-sourates/), défilement et suivi 33:35 corrigés, à confirmer sur iPhone ; validation finale attendue.
 
 ## Étapes
 - [x] 0 Cadrage : validé par l'utilisateur
@@ -54,6 +54,7 @@
 - R1 levé : la boucle tient écran verrouillé, dans Safari et depuis l'écran d'accueil
 - R2 traité : reprises du récitateur cherchées dans le son (12 690 versets analysés) ; le mot est limité à la pause dans 272 versets (Alafasy), 46 (Basit), 79 (Husary) ; détection automatique, non vérifiée à l'oreille ; pendant une reprise l'illumination reste sur le dernier mot
 - R3 traité : mots non datés ou sans durée réunis au mot voisin (illuminés ensemble), environ 104 versets (Alafasy), 93 (Basit), 35 (Husary)
+- R3 suite : 104 groupes séparés par comparaison du son avec un autre récitateur (scripts/splits.py ; sur des mots déjà datés, écart médian 30 à 50 ms, 4 à 12 % au-delà de 400 ms) ; 177 groupes restent illuminés ensemble (résultat peu sûr), dont 35 de plus de 3 s ; non vérifié à l'oreille
 - R4 traité : signe de pause compté comme un mot par quran-align (10:1, 11:1, 12:1, 13:1, 15:1 selon le récitateur), recalé
 - R5 Audio sans licence écrite : usage gratuit, non commercial, crédits ; à revoir avant toute monétisation
 - R6 levé sur Al-Fatiha : coupe au mot jugée bonne (marges 30 ms avant, 50 ms après, fondu 20 ms)
@@ -84,6 +85,8 @@
 - Correction (étape 5, faite) : son coupé par iOS (appel, Bluetooth perdu) : le signal d'éveil restait actif sans limite, il s'arrête maintenant après 10 min comme pour une pause normale
 - Évolution (étape 7, faite avant la recette) : nouveau style ; nuit bleu pétrole, un seul accent ambré, police Manrope ; le mot récité s'avance et pivote en 3D en suivant la voix, la couleur passe comme une lumière ; mot entier animé, jamais lettre par lettre (ligatures) ; désactivé si l'iPhone demande moins d'animations
 - ffmpeg-skill (montage vidéo) : examiné sur demande, inutile ici
+- Correction (étape 7, faite) : sauts en remontant ; cause : hauteur des versets hors écran estimée (content-visibility), non compensée par Safari ; retiré ; l'écran ne suit plus la lecture si le verset lu n'est plus visible
+- Correction (étape 7, faite) : 33:35 Alafasy, deux mots illuminés ensemble 9 s puis « walhâfidhîna » dit deux fois ; champ r des données = mot dit une première fois avant reprise
 
 ## Backlog après V1
 - (vide)

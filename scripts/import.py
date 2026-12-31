@@ -139,6 +139,8 @@ rep_path = os.path.join(HERE, 'repeats.json')
 # Fichier audio recoupé depuis la création des horodatages (12,69 s retirées au début) : recalé, boucle de mots désactivée.
 RECUT = {('alafasy', 37, 152): 12690}
 REPEATS = json.load(open(rep_path)) if os.path.exists(rep_path) else {}
+split_path = os.path.join(HERE, 'splits.json')
+SPLITS = json.load(open(split_path)) if os.path.exists(split_path) else {'parts': {}, 'twice': {}}
 BADAMA = {(2, 181), (8, 6), (13, 37)}
 
 log = {}
@@ -172,6 +174,10 @@ for s in range(1, 115):
         for r in RECITERS:
             shift = RECUT.get((r, *k), 0)
             v['t'][r] = clean_times([[a, b, t - shift, u - shift] for a, b, t, u, *_ in times[r][k]], [p for p, _ in groups], words, k, r, report)
+            for a, parts in SPLITS['parts'].get(r, {}).get(f'{s}:{n}', {}).items():  # mots réunis par la source, séparés par scripts/splits.py
+                i = next(i for i, x in enumerate(v['t'][r]) if x[0] == int(a) and x[1] == x[0] + len(parts))
+                v['t'][r][i:i + 1] = [[int(a) + j, int(a) + j + 1, *p] for j, p in enumerate(parts)]; report('mots réunis, séparés par comparaison du son', k, r)
+            for w, t, u in SPLITS['twice'].get(r, {}).get(f'{s}:{n}', []): v.setdefault('r', {}).setdefault(r, []).append([w, w + 1, t, u])  # dit une première fois, puis repris : illumination seulement
             # Boucle de mots impossible : passage non daté ou reprise du récitateur.
             if shift: v.setdefault('x', []).append(r); report('mots non sélectionnables : audio recoupé', k, r)
             elif any(b - a > 3 for a, b, *_ in v['t'][r]): v.setdefault('x', []).append(r); report('mots non sélectionnables : passage non daté', k, r)

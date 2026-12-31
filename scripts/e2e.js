@@ -100,5 +100,11 @@ await p.tap('#car-loop');await w(600);s=await st(p);t=await c();ok('boucle remis
 await p.touchscreen.tap(195,130);ok('un toucher a cote ne ferme pas',await p.evaluate(()=>document.getElementById('car').open));
 for(const [a,b] of[[375,667],[320,568],[667,375],[844,390]]){await p.setViewportSize({width:a,height:b});await w(150);const x=await size();await p.tap('#car-toggle');await w(150);const y=await size();await p.tap('#car-toggle');await w(150);ok(`voiture : tient en ${a}x${b}`,x&&y,[x,y]);if(a===667)await p.screenshot({path:T+'/car-land.png'})}
 await p.setViewportSize({width:390,height:844});await p.tap('#car-quit');await w(200);ok('quitter : le son continue, ecran libere',!(await st(p)).p&&await p.evaluate(()=>__lamp)===0);
-await p.screenshot({path:T+'/barre.png'})})()]);
+await p.screenshot({path:T+'/barre.png'})})(),
+(async()=>{const p=await page('light');await p.addInitScript(()=>{localStorage.state=JSON.stringify({n:33,reciter:'alafasy',sel:{v:34,z:34,a:null,b:null,mode:'verse',size:1},set:{}})});await p.goto('http://localhost:8123/');await p.waitForSelector('.v');await w(500);
+// Safari ne compense pas les changements de hauteur : on coupe cette aide pour voir ce que voit l'iPhone.
+const jumps=await p.evaluate(async()=>{const c=document.createElement('style');c.textContent='html{overflow-anchor:none}';document.head.append(c);const f=()=>new Promise(requestAnimationFrame);let n=0;for(let i=0;i<120;i++){const e=[...document.querySelectorAll('.v')].find(x=>x.getBoundingClientRect().bottom>300),a=e.getBoundingClientRect().bottom,y=scrollY;scrollBy(0,-150);await f();await f();if(Math.abs(e.getBoundingClientRect().bottom-a-(y-scrollY))>2)n++}return n});ok('defilement vers le haut sans saut',jumps===0,jumps);
+await p.tap('#toggle');await w(1200);const at=async t=>{await p.evaluate(t=>{__a.currentTime=t},t);await w(250);return(await st(p)).on.join()};
+const got=[await at(27),await at(29.5),await at(32),await at(35)];ok('33:35 : un mot a la fois, reprise suivie',got.join('|')==='34:15|34:16|34:17|34:17',got.join('|'));
+})()]);
 await b.close();console.log(bad?bad+' echecs':'TOUT OK');process.exit(bad)})()
