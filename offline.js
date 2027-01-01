@@ -12,12 +12,18 @@ export async function kept() {
   return have;
 }
 // Télécharge ce qui manque, quatre fichiers à la fois. signal permet d'arrêter : ce qui est fait reste acquis.
+export async function texts(list, signal) {
+  const d = await caches.open('data');
+  for (const u of list) {
+    const t = await fetch(u, { signal });
+    if (!t.ok) throw new Error('texte');
+    await d.put(new URL(u, location.href).href, t);
+  }
+}
 export async function download(text, urls, signal, progress) {
   navigator.storage?.persist?.().catch(() => {});
-  const [c, d] = await Promise.all([store(), caches.open('data')]);
-  const t = await fetch(text, { signal });
-  if (!t.ok) throw new Error('texte');
-  await d.put(new URL(text, location.href).href, t);
+  const c = await store();
+  await texts(text, signal);
   const todo = [...urls]; let done = 0;
   const work = async () => {
     for (let u; (u = todo.shift());) {
