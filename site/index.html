@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="Ayaloop">
 <meta name="theme-color" content="#0a1418">
 <script>
+if (location.protocol === 'http:' && location.hostname.endsWith('ayaloop.fr')) location.replace('https://ayaloop.fr/' + location.search + location.hash); // son, hors ligne et installation exigent https
 function setTheme(t) { document.documentElement.dataset.theme = t; document.querySelector('[name=theme-color]').content = t === 'light' ? '#f2f5f5' : '#0a1418'; }
 try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { setTheme('dark'); }
 </script>
