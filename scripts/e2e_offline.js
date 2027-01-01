@@ -5,7 +5,7 @@ const swap={};let down=false; // swap : fichiers remplacés, pour simuler une mi
 const srv=http.createServer((q,r)=>{if(down)return q.socket.destroy();const n=q.url==='/'?'index.html':q.url.slice(1).split('?')[0],f=P.join(R,n);if(swap[n]||fs.existsSync(f)){r.writeHead(200,{'content-type':ty[P.extname(f)]||''});r.end(swap[n]??fs.readFileSync(f))}else{r.writeHead(404);r.end()}}).listen(8124);
 let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok ':'ECHEC',n,x)},w=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=user-gesture-required']});
-const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});c.setDefaultTimeout(5000);
+const c=await b.newContext({locale:'fr-FR',viewport:{width:390,height:844},hasTouch:true,isMobile:true});c.setDefaultTimeout(5000);
 let audioDown=false,hits=0,lag=60;
 await c.route('https://everyayah.com/**',async r=>{hits++;if(audioDown)return r.abort();await w(lag);const u=r.request().url().split('/'),f=T+'/mp3/'+u.at(-2)+'/'+u.at(-1);if(!fs.existsSync(f))return r.abort();r.fulfill({path:f,headers:{'access-control-allow-origin':'*'},contentType:'audio/mpeg'})});
 await c.addInitScript(()=>{localStorage.seen=1;const A=window.Audio;window.Audio=function(){return window.__a=new A()}});

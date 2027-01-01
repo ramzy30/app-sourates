@@ -9,9 +9,9 @@ const sound = s => plain(s).replace(/ou|oo|o/g, 'u').replace(/ee|y/g, 'i').repla
 const bones = s => sound(s).replace(/[aeiuhw]/g, '');
 const bare = s => s.replace(/^[\p{L}]{1,3}-(?:i-)?/u, ''); // sans l'article : Al-Baqara, Ash-Shams
 
-export function build(index) {
+export function build(index, extra) { // extra : sens des noms dans la langue de l'application
   const all = index.map(i => {
-    const names = [i.ph, bare(i.ph), i.alt, bare(i.alt), i.fr, i.fr.replace(/^(les?|la|l['’])\s*/i, ''), i.ar, i.ar.replace(/^ال/, '')];
+    const names = [i.ph, bare(i.ph), i.alt, bare(i.alt), i.fr, i.fr.replace(/^(les?|la|l['’])\s*/i, ''), i.ar, i.ar.replace(/^ال/, ''), ...extra ? [extra[i.n - 1], extra[i.n - 1].replace(/^(the|el|la|los|las) /i, '')] : []];
     return { i, keys: [...new Set(names.map(sound))], bones: [i.ph, bare(i.ph), i.alt, bare(i.alt), i.fr].map(bones) };
   });
   const named = text => {
