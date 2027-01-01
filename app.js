@@ -2,16 +2,20 @@ import { decode, buildTrack } from './audio.js';
 import { build } from './search.js';
 import { understand } from './phrase.js';
 import * as offline from './offline.js';
+import { english } from './phon.js';
+import { T, ui, first, wishes, inside } from './i18n.js';
 
 const RECITERS = {
   alafasy: { name: 'Mishary Alafasy', short: 'Alafasy', dir: 'Alafasy_128kbps' },
   basit: { name: 'Abdul Basit', short: 'Abdul Basit', dir: 'Abdul_Basit_Murattal_64kbps' },
   husary: { name: 'Mahmoud Khalil Al-Husary', short: 'Al-Husary', dir: 'Husary_64kbps' }
 };
+if (ui === 'ar' || ui === 'ur') for (const [k, name, short] of [['alafasy', 'مشاري العفاسي', 'العفاسي'], ['basit', 'عبد الباسط', 'عبد الباسط'], ['husary', 'محمود خليل الحصري', 'الحصري']]) Object.assign(RECITERS[k], { name, short });
 const CHUNK = 240; // secondes assemblées d'avance au maximum (environ 20 Mo)
 const FIRST = 90;  // secondes d'audio à télécharger au plus avant le premier son
 const PRE = 0.03, POST = 0.05; // marges autour des mots
 const PLAY = 'M7 4.5v15l12.5-7.5z', STOP = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
+const read = (k, or) => { try { return JSON.parse(localStorage[k]) ?? or; } catch { return or; } };
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const audio = new Audio();
@@ -19,10 +23,16 @@ audio.preload = 'auto';
 
 const index = await (await fetch('data/index.json')).json();
 const langs = await (await fetch('data/langs.json')).json();
+const names = ['en', 'es', 'tr'].includes(ui) ? (await (await fetch('data/names.json')).json())[ui] : null; // sens du nom des sourates
+const called = i => ui === 'ar' || ui === 'ur' ? i.ar : i.ph;
+const sense = i => ui === 'fr' ? i.fr : names?.[i.n - 1] ?? '';
+const join = (...x) => x.filter(Boolean).join(' · ');
 let lang = langs[0]; // langue de la traduction ; le français est dans data/N.json, les autres dans data/tr
 let sura = 1, reciter = 'alafasy', verses = [], rows = [], pcm = new Map();
 // rep : 1 = lecture normale, 0 = en boucle. then : 'next' ou 'stop' après les répétitions.
 const set = { rep: 0, then: 'next', pause: 1, speed: 1, ph: 1, fr: 1 };
+if (first && ui === 'ar') set.ph = set.fr = 0 // un arabophone lit l'arabe ; les deux lignes restent dans Aa
+let spell = read('spell', null) ?? (ui === 'fr' ? 'fr' : 'en');
 let before = 1;
 let mode = 'verse', pick = null, size = 1;
 // Passage : versets v à z, ou mots a à b du verset v. w : on avance mot à mot.
@@ -36,7 +46,7 @@ const wordable = v => !verses[v].x?.includes(reciter);
 
 // ---------- affichage ----------
 for (const [k, x] of Object.entries(RECITERS)) { const b = el('button', '', x.short); b.dataset.reciter = k; b.setAttribute('aria-label', x.name); $('reciter').append(b); }
-const search = build(index), items = new Map();
+const search = build(index, names), items = new Map();
 for (const i of index) {
   const b = el('button', 'item'), names = el('span', 'names'), ar = el('span', 'name-ar', i.ar), sub = el('span', 'sub');
   ar.lang = 'ar'; b.dataset.sura = i.n;
@@ -50,31 +60,30 @@ function list() {
   $('act').hidden = $('act-note').hidden = true;
   if (tab !== 'all') { (tab === 'fav' ? favourites : downloads)(); return; }
   const asked = understand($('search').value, index, search, sura);
-  if (asked) {
-    fill(asked.map(ask), 'Demande non comprise. Essaie avec les numéros : « verset 35 de la sourate 33 en boucle ».');
+  if (asked && (ui === 'fr' || asked.length)) { // les phrases sont comprises en français ; ailleurs, la recherche simple prend le relais
+    fill(asked.map(ask), T('askNo'));
     return;
   }
   const found = search($('search').value);
   $('list').replaceChildren(...found.map(({ i, verse }) => {
     const { b, sub } = items.get(i.n);
     b.dataset.verse = verse ?? '';
-    sub.textContent = verse ? `Aller au verset ${verse}` : `${i.fr} · ${i.v} versets`;
+    sub.textContent = verse ? T('goto', { n: verse }) : join(sense(i), T('nv', { n: i.v }));
     b.setAttribute('aria-current', i.n === sura);
     return b;
   }));
-  $('none').textContent = 'Aucune sourate trouvée. Essaie son numéro ou un autre nom.';
+  $('none').textContent = T('none');
   $('none').hidden = !!found.length;
 }
 let tab = 'all';
-const LOOP = { 0: 'en boucle', 1: 'une fois, puis la suite' };
 function ask(x) { // une phrase comprise : ce qui sera lu, à lancer d'un toucher
-  const b = el('button', 'item ask'), names = el('span', 'names'), name = index[x.i.n - 1].ph;
+  const b = el('button', 'item ask'), names = el('span', 'names'), name = called(index[x.i.n - 1]);
   if (x.tooFar) {
-    names.append(el('span', 'name', name), el('span', 'sub', `Cette sourate va du verset 1 au verset ${x.i.v}.`));
+    names.append(el('span', 'name', name), el('span', 'sub', T('tooFar', { n: x.i.v })));
     b.append(el('span', 'num', String(x.i.n)), names); b.disabled = true; return b;
   }
   const rep = x.rep ?? set.rep, s = S(x.from - 1, x.to - 1);
-  names.append(el('span', 'name', `${name}, ${nameOf(s).replace(/^V/, 'v')}`), el('span', 'sub', `${LOOP[rep] ?? rep + ' fois'} · ${RECITERS[x.voice ?? reciter].name}`.replace(/^./, c => c.toUpperCase())));
+  names.append(el('span', 'name', `${name}, ${inside(nameOf(s))}`), el('span', 'sub', join(rep > 1 ? T('times', { n: rep }) : T(rep ? 'l1' : 'l0'), RECITERS[x.voice ?? reciter].name)));
   const go = el('span', 'go'); go.innerHTML = `<svg viewBox="0 0 24 24"><path d="${PLAY}"/></svg>`;
   b.append(go, names);
   b.onclick = async () => {
@@ -85,15 +94,14 @@ function ask(x) { // une phrase comprise : ce qui sera lu, à lancer d'un touche
   };
   return b;
 }
-const read = (k, or) => { try { return JSON.parse(localStorage[k]) ?? or; } catch { return or; } };
 const write = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch { /* stockage refusé : rien n'est gardé */ } };
 // Ligne avec un bouton pour effacer, en deux touchers pour éviter les accidents.
 function entry(n, title, sub, go, erase) {
   const box = el('div', 'entry'), b = el('button', 'item'), names = el('span', 'names'), x = el('button', 'erase', '×');
   names.append(el('span', 'name', title), el('span', 'sub', sub));
   b.append(el('span', 'num', String(n)), names); b.onclick = go;
-  x.setAttribute('aria-label', `Effacer ${title}, ${sub}`);
-  x.onclick = () => { if (x.classList.contains('sure')) erase(); else { x.classList.add('sure'); x.textContent = 'Effacer ?'; } };
+  x.setAttribute('aria-label', T('erase', { x: `${title}, ${sub}` }));
+  x.onclick = () => { if (x.classList.contains('sure')) erase(); else { x.classList.add('sure'); x.textContent = T('sure'); } };
   box.append(b, x);
   return box;
 }
@@ -110,13 +118,13 @@ function favourites() {
   const me = { n: sura, ...sel }, has = favs.some(f => same(f, me));
   $('act').hidden = !verses.length;
   $('act').disabled = has;
-  $('act').textContent = has ? 'Passage en cours déjà gardé' : `Garder ${index[sura - 1].ph}, ${nameOf(sel).replace(/^V/, 'v')}`;
+  $('act').textContent = has ? T('kept') : T('keep', { x: `${called(index[sura - 1])}, ${inside(nameOf(sel))}` });
   $('act').onclick = () => { favs.unshift(me); write('fav', favs); list(); };
-  fill(favs.map(f => entry(f.n, index[f.n - 1].ph, nameOf(f), async () => {
+  fill(favs.map(f => entry(f.n, called(index[f.n - 1]), nameOf(f), async () => {
     $('d-passage').close();
     hush(); // le son doit être débloqué dans le geste, avant de charger
     if (await open(f.n, f)) start();
-  }, () => { favs = favs.filter(g => g !== f); write('fav', favs); list(); })), 'Aucun favori. Choisis un passage, puis garde-le ici.');
+  }, () => { favs = favs.filter(g => g !== f); write('fav', favs); list(); })), T('noFav'));
 }
 // ---------- hors ligne ----------
 let job = null, jobNote = ''; // téléchargement en cours : { n, dir, stop, done, total }
@@ -128,21 +136,21 @@ async function downloads() {
   const mo = verses.length ? Math.max(1, Math.round(verses.reduce((s, v) => s + v.t[reciter].at(-1)[3], 0) / 8e6 * /_(\d+)kbps/.exec(dir)[1])) : 0;
   act.hidden = !verses.length || !offline.ready;
   act.disabled = !job && got === index[n - 1].v;
-  act.textContent = job ? `Arrêter (${index[job.n - 1].ph}, ${Math.floor(100 * job.done / job.total)} %)`
-    : act.disabled ? `${index[n - 1].ph} par ${short} : déjà téléchargée`
-    : `${got ? 'Reprendre' : 'Télécharger'} ${index[n - 1].ph} par ${short}, environ ${mo} Mo`;
+  act.textContent = job ? T('dlStop', { s: called(index[job.n - 1]), p: Math.floor(100 * job.done / job.total) })
+    : act.disabled ? T('dlHave', { s: called(index[n - 1]), r: short })
+    : T(got ? 'dlMore' : 'dl', { s: called(index[n - 1]), r: short, m: mo });
   act.onclick = () => job ? job.stop.abort() : fetchSura(n, dir);
-  $('act-note').textContent = job ? 'Garde l’application ouverte pendant le téléchargement.' : jobNote;
+  $('act-note').textContent = job ? T('dlOpen') : jobNote;
   $('act-note').hidden = !$('act-note').textContent;
   const found = Object.entries(RECITERS).flatMap(([k, r]) => index.filter(i => have.get(`${r.dir}/${i.n}`)).map(i => {
     const c = have.get(`${r.dir}/${i.n}`), busy = job?.n === i.n && job.dir === r.dir;
-    return entry(i.n, i.ph, `${r.short} · ${c === i.v ? 'complète' : `${c} versets sur ${i.v}`}`, async () => {
+    return entry(i.n, called(i), join(r.short, c === i.v ? T('full') : T('part', { c, v: i.v })), async () => {
       $('d-passage').close();
       if (k !== reciter) voice(k);
       if (i.n !== sura || !verses.length) await open(i.n);
     }, async () => { if (busy) job?.stop.abort(); await offline.remove(r.dir, i.n); list(); });
   }));
-  fill(found.sort((a, b) => a.querySelector('.num').textContent - b.querySelector('.num').textContent), 'Aucune sourate téléchargée.');
+  fill(found.sort((a, b) => a.querySelector('.num').textContent - b.querySelector('.num').textContent), T('noDl'));
 }
 async function fetchSura(n, dir) {
   const total = index[n - 1].v, mine = job = { n, dir, stop: new AbortController(), done: 0, total };
@@ -151,18 +159,19 @@ async function fetchSura(n, dir) {
   try {
     await offline.download([`data/${n}.json`, ...lang.k === 'fr' ? [] : [trFile(n)]], Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
       mine.done = done;
-      if (tab === 'off' && $('d-passage').open) $('act').textContent = `Arrêter (${index[n - 1].ph}, ${Math.floor(100 * done / total)} %)`;
+      if (tab === 'off' && $('d-passage').open) $('act').textContent = T('dlStop', { s: called(index[n - 1]), p: Math.floor(100 * done / total) });
     });
-    jobNote = `${index[n - 1].ph} s’écoute maintenant sans réseau.`;
+    jobNote = T('dlDone', { s: called(index[n - 1]) });
   } catch (e) {
     mine.stop.abort();
-    jobNote = e.name === 'AbortError' ? 'Téléchargement arrêté. Ce qui est fait est gardé.'
-      : e.name === 'QuotaExceededError' ? 'Plus assez de place sur le téléphone. Efface une sourate, puis réessaie.'
-      : 'Téléchargement interrompu. Vérifie ta connexion, puis reprends.';
+    jobNote = e.name === 'AbortError' ? T('dlStopped')
+      : e.name === 'QuotaExceededError' ? T('dlFull')
+      : T('dlCut');
   }
   lock?.release(); job = null; list();
 }
 
+const spelled = v => spell === 'en' ? v.ph.map(english) : v.ph;
 function row(v, i) {
   const box = el('section', 'v');
   const line = (cls, words, lang) => {
@@ -171,8 +180,8 @@ function row(v, i) {
     box.append(p); return spans;
   };
   box.dataset.v = i;
-  box.append(el('p', 'n', 'Verset ' + v.n));
-  const ar = line('ar', v.ar, 'ar'), ph = line('ph', v.ph);
+  box.append(el('p', 'n', T('v', { n: v.n })));
+  const ar = line('ar', v.ar, 'ar'), ph = line('ph', spelled(v), 'ar-Latn');
   const fr = el('p', 'fr'); box.append(fr);
   const r = { box, ar, ph, fr, no: null }; gloss(r, i);
   return r;
@@ -185,18 +194,20 @@ function gloss(r, i) {
   r.fr.textContent = foreign ? foreign.t[i] : verses[i].fr;
   r.fr.lang = l.k; r.fr.dir = l.dir;
   r.no?.remove(); r.no = null;
-  if (note) { const d = el('details'), p = el('div', '', note); p.lang = l.k; p.dir = l.dir; d.append(el('summary', '', 'Notes du traducteur'), p); r.box.append(d); r.no = d; }
+  if (note) { const d = el('details'), p = el('div', '', note); p.lang = l.k; p.dir = l.dir; d.append(el('summary', '', T('notes')), p); r.box.append(d); r.no = d; }
 }
 async function fetchGloss(n, l) { // null si française ou introuvable (sans réseau) : le français reste affiché
   if (l.k === 'fr') return null;
   try { const r = await fetch(trFile(n, l.k)); return r.ok ? { k: l.k, ...await r.json() } : null; } catch { return null; }
 }
 function credit() {
-  const miss = lang.k !== 'fr' && verses.length && !foreign, l = lang, a = el('a', '', 'QuranEnc.com');
-  a.href = `https://quranenc.com/fr/browse/${l.key}`;
-  $('by').replaceChildren(l.k === 'fr' ? 'Traduction : Rachid Maach, ' : `Traduction : ${l.by}, `, a, `, version ${l.ver}. `);
+  const miss = lang.k !== 'fr' && verses.length && !foreign, l = lang, a = (url, name) => `<a href="${url}">${name}</a>`;
+  const by = (l.k === 'fr' ? 'Rachid Maach' : l.by).replace(/[<&]/g, c => `&#${c.charCodeAt(0)};`);
+  $('sources').innerHTML = T('src', { tanzil: a('https://tanzil.net', 'Tanzil'), translit: a('https://tanzil.net/trans/', 'Tanzil'),
+    by: `<span id="by">${T('by', { t: by, link: a(`https://quranenc.com/${ui === 'fr' ? 'fr' : 'en'}/browse/${l.key}`, 'QuranEnc.com'), v: l.ver })}</span>`,
+    cloud: a('https://www.npmjs.com/package/quran-cloud', 'quran-cloud'), align: a('https://github.com/cpfair/quran-align', 'quran-align'), audio: a('https://everyayah.com', 'EveryAyah') });
   $('lang-note').hidden = !miss;
-  $('lang-note').textContent = `${l.fr} indisponible sans réseau pour cette sourate : le français est affiché.`;
+  $('lang-note').textContent = T('trMiss', { l: tongue(l) });
 }
 async function speak(k) { // change de langue sans toucher à la lecture en cours
   const l = langs.find(x => x.k === k) ?? langs.find(x => x.k === 'fr');
@@ -209,31 +220,30 @@ async function speak(k) { // change de langue sans toucher à la lecture en cour
   // Les sourates téléchargées doivent aussi avoir cette traduction sans réseau.
   if (l.k !== 'fr') offline.kept().then(m => offline.texts([...new Set([...m.keys()].map(x => trFile(x.split('/')[1], l.k)))])).catch(() => {});
 }
-for (const l of langs) $('lang').append(new Option(l.fr === l.name ? l.fr : `${l.fr} · ${l.name}`, l.k));
-try { lang = langs.find(l => l.k === localStorage.lang) ?? langs.find(l => l.k === 'fr'); } catch { lang = langs.find(l => l.k === 'fr'); }
+const local = ui === 'fr' ? null : new Intl.DisplayNames([ui], { type: 'language', fallback: 'none' });
+function tongue(l) { try { return (local ? local.of(l.k) : l.fr) ?? l.name; } catch { return l.name; } }
+for (const [name, l] of langs.map(l => [tongue(l), l]).sort((a, b) => a[0].localeCompare(b[0], ui))) $('lang').append(new Option(name.toLowerCase() === l.name.toLowerCase() ? l.name : `${name} · ${l.name}`, l.k));
+{
+  const known = k => langs.find(l => l.k === k);
+  let kept; try { kept = localStorage.lang; } catch { /* stockage refusé */ }
+  lang = known(kept) ?? (first ? known(wishes.find(known)) ?? known('en') : known('fr'));
+  try { localStorage.lang = lang.k; } catch { /* idem */ }
+}
 $('lang').value = lang.k;
 $('lang').onchange = () => speak($('lang').value);
-$('sources').innerHTML = 'Texte arabe : <a href="https://tanzil.net">Tanzil</a> (CC BY 3.0, reproduit sans modification). ' +
-  'Phonétique : <a href="https://tanzil.net/trans/">Tanzil</a>, orthographe adaptée au français et contrôlée par script d’après l’arabe. ' +
-  '<span id="by"></span>' +
-  'Noms français des sourates : <a href="https://www.npmjs.com/package/quran-cloud">quran-cloud</a> (CC BY-SA 4.0). ' +
-  'Horodatages : <a href="https://github.com/cpfair/quran-align">quran-align</a> (CC BY 4.0). ' +
-  'Audio : <a href="https://everyayah.com">EveryAyah</a>. Polices : Amiri Quran et Manrope (OFL). ' +
-  'La phonétique est une aide : c’est la récitation qui fait référence. ' +
-  'Tes réglages et favoris restent sur ton téléphone. Hébergement : GitHub Pages (GitHub, Inc.).';
 
-const nameOf = s => s.a !== null ? `Verset ${s.v + 1}, ${s.b > s.a ? `mots ${s.a + 1} à ${s.b + 1}` : `mot ${s.a + 1}`}`
-  : s.z > s.v ? `Versets ${s.v + 1} à ${s.z + 1}` : `Verset ${s.v + 1}`;
+const nameOf = s => s.a !== null ? T(s.b > s.a ? 'vws' : 'vw', { n: s.v + 1, a: s.a + 1, b: s.b + 1 })
+  : T(s.z > s.v ? 'vs' : 'v', { n: s.v + 1, a: s.v + 1, b: s.z + 1 });
 const say = text => { $('hint').textContent = text; car(); };
 // Mode voiture : le verset en cours en très grand, et le détail seulement s'il apporte quelque chose.
 function car() {
   if (!verses.length) return;
-  const big = `Verset ${(here()?.p.sel ? here().p.v : sel.v) + 1}`, small = $('hint').textContent;
-  $('car-sura').textContent = index[sura - 1].ph;
+  const big = T('v', { n: (here()?.p.sel ? here().p.v : sel.v) + 1 }), small = $('hint').textContent;
+  $('car-sura').textContent = called(index[sura - 1]);
   $('car-verse').textContent = big;
   $('car-hint').textContent = small === big ? '' : small.startsWith(big + ' · ') ? small.slice(big.length + 3) : small;
   $('car-loop').setAttribute('aria-pressed', !set.rep);
-  $('car-rep').textContent = !set.rep ? 'activée' : set.rep === 1 ? 'coupée, versets à la suite' : `coupée, ${set.rep} fois ${set.then === 'next' ? 'puis suivant' : 'puis arrêt'}`;
+  $('car-rep').textContent = !set.rep ? T('carOn') : set.rep === 1 ? T('carSeq') : T(set.then === 'next' ? 'carNext' : 'carStop', { n: set.rep });
 }
 // Ne touche que ce qui change : parcourir les milliers de mots à chaque passage ralentissait le défilement.
 let marked = [];
@@ -249,26 +259,25 @@ function paint() {
   for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', b.dataset.value === String(set[b.dataset.set]));
   const times = set.rep ? set.rep + '×' : '∞';
   $('repeat').textContent = times;
-  $('repeat').setAttribute('aria-label', 'Répétitions : ' + (set.rep === 1 ? 'lecture normale' : set.rep ? set.rep + ' fois' : 'en boucle'));
-  $('about').textContent = set.rep === 1 ? (mode === 'words' ? 'Chaque mot ou groupe de mots passe une fois, puis le suivant.' : 'Lecture normale : chaque verset une fois, à la suite.')
-    : !set.rep ? 'Le passage choisi tourne en boucle.'
-    : `Le passage choisi passe ${set.rep} fois, puis ${set.then === 'next' ? 'le suivant' : 'la lecture s’arrête'}.`;
+  $('repeat').setAttribute('aria-label', set.rep > 1 ? T('repN', { n: set.rep }) : T(set.rep ? 'rep1' : 'rep0'));
+  $('about').textContent = set.rep === 1 ? T(mode === 'words' ? 'ab1w' : 'ab1') : !set.rep ? T('ab0') : T(set.then === 'next' ? 'abNext' : 'abStop', { n: set.rep });
+  for (const b of document.querySelectorAll('[data-sp]')) b.setAttribute('aria-pressed', b.dataset.sp === spell);
+  $('legend').textContent = T(spell === 'en' ? 'legEn' : 'legFr');
   document.body.classList.toggle('no-ph', !set.ph);
   document.body.classList.toggle('no-fr', !set.fr);
-  $('where').textContent = `${index[sura - 1].ph} · ${RECITERS[reciter].name}`;
+  $('where').textContent = `${called(index[sura - 1])} · ${RECITERS[reciter].name}`;
   $('jump').value = sel.v;
   if (verses.length) write('state', { n: sura, reciter, sel: { ...sel, size, mode }, set, before });
   if (!verses.length) return; // rien d'ouvert : le message affiché reste
-  const h = here(), count = set.rep > 1 && h?.p.sel ? ` · ${h.p.r + 1} sur ${set.rep}` : '';
-  say(pick ? (mode === 'words' ? 'Touche maintenant le dernier mot' : 'Touche maintenant le dernier verset')
-    : nameOf(sel) + (mode === 'words' && sel.a === null ? '. Touche le premier mot, puis le dernier'
-      : mode === 'range' && sel.z === sel.v ? '. Touche le premier verset, puis le dernier' : count));
+  const h = here(), count = set.rep > 1 && h?.p.sel ? ' · ' + T('of', { a: h.p.r + 1, n: set.rep }) : '';
+  say(pick ? T(mode === 'words' ? 'lastW' : 'lastV')
+    : nameOf(sel) + (mode === 'words' && sel.a === null ? '. ' + T('firstW') : mode === 'range' && sel.z === sel.v ? '. ' + T('firstV') : count));
 }
 function buttons() {
   const on = playing();
   for (const id of ['toggle', 'car-toggle']) {
     $(id).querySelector('path').setAttribute('d', on ? STOP : PLAY);
-    $(id).setAttribute('aria-label', on ? 'Pause' : 'Lecture');
+    $(id).setAttribute('aria-label', T(on ? 'pause' : 'play'));
   }
   $('car').classList.toggle('playing', on);
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
@@ -276,10 +285,10 @@ function buttons() {
 async function open(n, at) { // at : passage à retrouver ; rend true si la sourate est ouverte
   stop();
   const mine = ++token;
-  say('Chargement…');
+  say(T('load'));
   let d; const l = lang, tr = fetchGloss(n, l);
   try { const r = await fetch(`data/${n}.json`); if (!r.ok) throw 0; d = await r.json(); }
-  catch { if (mine === token && !verses.length) paint(); if (mine === token) say('Sourate indisponible sans réseau. Vérifie ta connexion.'); return false; }
+  catch { if (mine === token && !verses.length) paint(); if (mine === token) say(T('noSura')); return false; }
   const got = await tr;
   if (mine !== token) return false;
   foreign = lang === l ? got : null;
@@ -290,12 +299,12 @@ async function open(n, at) { // at : passage à retrouver ; rend true si la sour
   size = at?.size ?? (sel.a === null ? sel.z - sel.v + 1 : sel.b - sel.a + 1);
   if (at) mode = sel.a !== null || (sel.w && mode === 'words') ? 'words' : sel.z > sel.v ? 'range' : at.mode ?? 'verse';
   $('title').textContent = index[n - 1].ar; $('title').lang = 'ar';
-  $('subtitle').textContent = `${index[n - 1].ph} · ${index[n - 1].fr} · ${verses.length} versets`;
+  $('subtitle').textContent = join(ui === 'ar' || ui === 'ur' ? '' : index[n - 1].ph, sense(index[n - 1]), T('nv', { n: verses.length }));
   $('basmala').textContent = d.basmala ?? ''; $('basmala').hidden = !d.basmala;
   rows = verses.map(row); credit();
   if (lang !== l) speak(lang.k);
   $('verses').replaceChildren(...rows.map(r => r.box));
-  $('jump').replaceChildren(...verses.map((v, i) => new Option('Verset ' + v.n, i)));
+  $('jump').replaceChildren(...verses.map((v, i) => new Option(T('v', { n: v.n }), i)));
   scrollTo(0, 0); paint();
   if (at) show(sel.v);
   load(sel.v).catch(() => {});
@@ -378,9 +387,9 @@ async function start(from) {
   if (!need.every(i => pcm.get(i)?.done)) {
     // iOS n'autorise le son que dans le geste : on l'ouvre avec un silence, puis on place la vraie piste.
     hush();
-    say('Chargement de l’audio…');
+    say(T('loadA'));
     try { await Promise.all(need.map(load)); }
-    catch { if (mine === token) { stop(); track = null; say('Audio indisponible. Vérifie ta connexion, puis réessaie.'); } return; }
+    catch { if (mine === token) { stop(); track = null; say(T('noAudio')); } return; }
     if (mine !== token || !wanted) return;
   }
   after = job.then;
@@ -431,7 +440,7 @@ function play() {
   wanted = true; held = false; session('playback');
   clearTimeout(rest);
   if (awake.state !== 'running') awake.resume().catch(() => {});
-  audio.play().catch(e => { if (e.name !== 'AbortError') { wanted = false; buttons(); say('Touche Lecture pour lancer le son'); } });
+  audio.play().catch(e => { if (e.name !== 'AbortError') { wanted = false; buttons(); say(T('tapPlay')); } });
 }
 function stop() {
   wanted = false; held = false;
@@ -469,7 +478,7 @@ function move(d) {
 function meta() {
   if (!('mediaSession' in navigator) || !verses.length) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: `${index[sura - 1].ph}, verset ${(here()?.p.v ?? sel.v) + 1}`,
+    title: `${called(index[sura - 1])}, ${inside(T('v', { n: (here()?.p.v ?? sel.v) + 1 }))}`,
     artist: RECITERS[reciter].name, artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
   });
 }
@@ -546,7 +555,7 @@ document.addEventListener('visibilitychange', () => {
   buttons(); requestAnimationFrame(frame);
   // Seulement en cas de problème : le son s'est arrêté sans qu'on le demande.
   $('report').hidden = !(hiddenAt && wanted && !playing());
-  $('report').textContent = `Le son s’est arrêté tout seul${cutAt ? ' après ' + span(cutAt - hiddenAt) : ''}, écran éteint. Un appel ou une coupure Bluetooth peut l’expliquer. Touche Lecture pour reprendre.`;
+  $('report').textContent = cutAt ? T('cutAfter', { t: span(cutAt - hiddenAt) }) : T('cut');
 });
 
 // ---------- gestes ----------
@@ -562,7 +571,7 @@ $('verses').addEventListener('click', e => {
   }
   const word = e.target.closest('.w'); if (!word) return;
   const w = +word.dataset.w;
-  if (!wordable(v)) { sel = S(v); pick = null; size = 1; start(); say(`Verset ${v + 1} entier : mots non séparables ici`); return; }
+  if (!wordable(v)) { sel = S(v); pick = null; size = 1; start(); say(T('whole', { n: v + 1 })); return; }
   if (!pick || pick.v !== v) { pick = { v, w }; paint(); return; }
   sel = snap(v, Math.min(pick.w, w), Math.max(pick.w, w)); size = Math.abs(pick.w - w) + 1; pick = null;
   paint(); start();
@@ -583,6 +592,11 @@ function change(k, value) {
   if (playing()) start(); else track = null;
 }
 for (const b of document.querySelectorAll('[data-theme-set]')) b.onclick = () => { theme = b.dataset.themeSet; setTheme(theme); try { localStorage.theme = theme; } catch {} paint(); };
+for (const b of document.querySelectorAll('[data-sp]')) b.onclick = () => { // change l'écriture sur place, sans toucher à la lecture
+  spell = b.dataset.sp; write('spell', spell);
+  rows.forEach((r, i) => spelled(verses[i]).forEach((t, w) => { r.ph[w].textContent = r.ph[w].dataset.t = t; }));
+  paint(); show(sel.v);
+};
 for (const p of ['', 'car-']) {
   $(p + 'toggle').onclick = () => playing() ? stop() : resume();
   $(p + 'prev').onclick = () => move(-1);
@@ -604,8 +618,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && $(
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
   if (b.dataset.open === 'd-passage') { tab = 'all'; $('search').value = ''; list(); }
   if (b.dataset.open === 'd-view') $('bug').href = 'https://github.com/ramzy30/app-sourates/issues/new?' + new URLSearchParams({ // prérempli, rien ne part sans la personne
-    title: `Erreur : sourate ${sura}, ${nameOf(sel).toLowerCase()}`,
-    body: `Sourate ${sura}, ${nameOf(sel).toLowerCase()}, ${RECITERS[reciter].name ?? reciter}\n\nCe qui ne va pas (texte, phonétique, traduction, son ou suivi des mots) :\n` });
+    title: `Erreur : sourate ${sura}, verset ${sel.v + 1}`, // en français, pour la personne qui reçoit
+    body: `${called(index[sura - 1])} (${sura}), ${nameOf(sel)}, ${RECITERS[reciter].name}, ${lang.key}, ${ui}\n\n${T('bugBody')}\n` });
   $(b.dataset.open).showModal();
   if (b.dataset.open === 'd-passage') items.get(sura).b.scrollIntoView({ block: 'center' });
 };
