@@ -5,7 +5,7 @@ const installed = matchMedia('(display-mode: standalone)').matches || navigator.
 const ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
 // Navigateurs intégrés aux réseaux sociaux : ni installation, ni lecture écran verrouillé garanties.
 const inside = /musical_ly|TikTok|Bytedance|BytedanceWebview|Instagram|FBAN|FBAV|Twitter|Snapchat|; wv\)/i.test(ua);
-const link = 'https://ramzy30.github.io/app-sourates/';
+const link = 'https://ayaloop.fr/';
 let offer = null;
 
 const browser = ios ? 'Safari' : 'Chrome';

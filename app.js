@@ -617,9 +617,9 @@ $('car-loop').onclick = () => { if (set.rep) before = set.rep; change('rep', set
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('car').open && !lamp) lampOn(); });
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
   if (b.dataset.open === 'd-passage') { tab = 'all'; $('search').value = ''; list(); }
-  if (b.dataset.open === 'd-view') $('bug').href = 'https://github.com/ramzy30/app-sourates/issues/new?' + new URLSearchParams({ // prérempli, rien ne part sans la personne
-    title: `Erreur : sourate ${sura}, verset ${sel.v + 1}`, // en français, pour la personne qui reçoit
-    body: `${called(index[sura - 1])} (${sura}), ${nameOf(sel)}, ${RECITERS[reciter].name}, ${lang.key}, ${ui}\n\n${T('bugBody')}\n` });
+  if (b.dataset.open === 'd-view') $('bug').href = 'mailto:contact@ayaloop.fr?subject=' // message prérempli, rien ne part sans la personne ; objet en français pour qui le reçoit
+    + encodeURIComponent(`Erreur : sourate ${sura}, verset ${sel.v + 1}`) + '&body='
+    + encodeURIComponent(`${called(index[sura - 1])} (${sura}), ${nameOf(sel)}, ${RECITERS[reciter].name}, ${lang.key}, ${ui}\r\n\r\n${T('bugBody')}\r\n`);
   $(b.dataset.open).showModal();
   if (b.dataset.open === 'd-passage') items.get(sura).b.scrollIntoView({ block: 'center' });
 };
