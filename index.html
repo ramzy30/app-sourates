@@ -59,8 +59,13 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
   <h2 id="w-name" tabindex="-1" autofocus>Ayaloop</h2>
   <p data-t="wP"></p>
   <ul><li data-t="w1"></li><li data-t="w2"></li><li data-t="w3"></li><li data-t="w4"></li></ul>
-  <section id="w-how"><h3 id="w-title"></h3><ol id="w-steps"></ol><button id="w-install" hidden data-t="install"></button><button id="w-copy" hidden data-t="copy"></button></section>
+  <section id="w-how"><div class="seg" id="w-os" role="group" aria-labelledby="w-title"><button data-os="ios">iPhone</button><button data-os="android">Android</button></div><h3 id="w-title"></h3><ol id="w-steps"></ol><button id="w-install" hidden data-t="install"></button><button id="w-copy" hidden data-t="copy"></button></section>
+  <button id="w-guide" data-open="guide" data-t="guide"></button>
   <button id="w-go" data-close data-t="go"></button>
+</div></dialog>
+<dialog id="guide" aria-labelledby="g-name"><div>
+  <h2 id="g-name" tabindex="-1" autofocus data-t="guide"></h2><div id="g-text"></div>
+  <button class="done" data-close data-t="close"></button>
 </div></dialog>
 <dialog id="d-passage" data-ta="choose">
   <div class="find" autofocus tabindex="-1"><div class="seg" role="group" data-ta="list"><button data-tab="all" data-t="tabAll"></button><button data-tab="fav" data-t="tabFav"></button><button data-tab="off" data-t="tabOff"></button></div><input id="search" type="search" data-ta="search" data-tp="searchTip" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"><p class="sub" data-t="dictate"></p></div>
@@ -86,6 +91,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
   <h3 id="l-fr" data-t="tr"></h3><div class="seg" role="group" aria-labelledby="l-fr"><button data-set="fr" data-value="1" data-t="shown"></button><button data-set="fr" data-value="0" data-t="hidden"></button></div>
   <label><span data-t="trLang"></span><select id="lang"></select></label>
   <label><span data-t="uiLang"></span><select class="ui"></select></label>
+  <div class="row more"><button data-open="guide" data-t="guide"></button></div>
   <div class="row more"><button data-open="welcome" data-t="help"></button><a id="bug" data-t="bug"></a></div>
   <button class="done" data-close data-t="close"></button>
 </div></dialog>

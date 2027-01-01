@@ -8,21 +8,31 @@ const inside = /musical_ly|TikTok|Bytedance|BytedanceWebview|Instagram|FBAN|FBAV
 const link = 'https://ayaloop.fr/';
 let offer = null;
 
+let os = ios ? 'ios' : android ? 'android' : null; // méthode montrée : celle de ce téléphone, l'autre à la demande
 const browser = ios ? 'Safari' : 'Chrome';
 const steps = () => inside ? [T('wIn', { b: browser }), [T('wIn1'), T('wIn2'), T('wIn3', { b: browser })]]
-  : ios ? [T('wIos'), [T('wIos1'), T('wIos2'), T('wIos3')]]
-  : android ? [T('wAnd'), offer ? [T('wAnd0')] : [T('wAnd1'), T('wAnd2'), T('wAnd3')]]
+  : os === 'ios' ? [T('wIos'), [T('wIos1'), T('wIos2'), T('wIos3')]]
+  : os === 'android' ? [T('wAnd'), offer && android ? [T('wAnd0')] : [T('wAnd1'), T('wAnd2'), T('wAnd3')]]
   : [T('wPc'), [T('wPc1')]];
 
 function fill() {
   const [title, list] = steps();
-  $('w-how').hidden = installed;
+  $('w-os').hidden = inside;
+  for (const b of $('w-os').children) b.setAttribute('aria-pressed', b.dataset.os === os);
   $('w-title').textContent = title;
   $('w-steps').replaceChildren(...list.map(t => Object.assign(document.createElement('li'), { textContent: t })));
-  $('w-install').hidden = !offer || inside;
+  $('w-install').hidden = !offer || inside || !android || os !== 'android';
   $('w-copy').hidden = !inside && (ios || android);
   $('w-copy').textContent = T('copy');
 }
+for (const b of $('w-os').children) b.onclick = () => { os = b.dataset.os; fill(); };
+// Guide : une rubrique par texte, la première ligne est son titre.
+$('g-text').replaceChildren(...['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'].map(k => {
+  const [title, ...lines] = T(k).split('\n'), box = document.createElement('section'), ul = document.createElement('ul');
+  ul.append(...lines.map(t => Object.assign(document.createElement('li'), { textContent: t })));
+  box.append(Object.assign(document.createElement('h3'), { textContent: title }), ul);
+  return box;
+}));
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; fill(); });
 addEventListener('appinstalled', () => { offer = null; fill(); });
 $('w-install').onclick = async () => { const o = offer; offer = null; await o.prompt(); await o.userChoice; fill(); };
