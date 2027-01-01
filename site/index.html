@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sourates en boucle</title>
+<title>Ayaloop</title>
 <meta name="description" content="Apprendre les sourates par l’écoute en boucle.">
-<meta property="og:title" content="Sourates en boucle">
+<meta property="og:title" content="Ayaloop">
 <meta property="og:description" content="Mémorise les sourates par l’écoute en boucle. Gratuit, sans publicité, sans compte.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://ramzy30.github.io/app-sourates/">
-<meta property="og:image" content="https://ramzy30.github.io/app-sourates/icon-512.png">
+<meta property="og:url" content="https://ayaloop.fr/">
+<meta property="og:image" content="https://ayaloop.fr/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-title" content="Sourates">
+<meta name="apple-mobile-web-app-title" content="Ayaloop">
 <meta name="theme-color" content="#0a1418">
 <script>
 function setTheme(t) { document.documentElement.dataset.theme = t; document.querySelector('[name=theme-color]').content = t === 'light' ? '#f2f5f5' : '#0a1418'; }
@@ -55,7 +55,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
 </dialog>
 <dialog id="welcome" aria-labelledby="w-name"><div>
   <div class="row w-top"><img src="icon-192.png" alt="" width="80" height="80"><select class="ui" data-ta="uiLang"></select></div>
-  <h2 id="w-name" tabindex="-1" autofocus>Sourates en boucle</h2>
+  <h2 id="w-name" tabindex="-1" autofocus>Ayaloop</h2>
   <p data-t="wP"></p>
   <ul><li data-t="w1"></li><li data-t="w2"></li><li data-t="w3"></li><li data-t="w4"></li></ul>
   <section id="w-how"><h3 id="w-title"></h3><ol id="w-steps"></ol><button id="w-install" hidden data-t="install"></button><button id="w-copy" hidden data-t="copy"></button></section>
@@ -85,7 +85,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
   <h3 id="l-fr" data-t="tr"></h3><div class="seg" role="group" aria-labelledby="l-fr"><button data-set="fr" data-value="1" data-t="shown"></button><button data-set="fr" data-value="0" data-t="hidden"></button></div>
   <label><span data-t="trLang"></span><select id="lang"></select></label>
   <label><span data-t="uiLang"></span><select class="ui"></select></label>
-  <div class="row more"><button data-open="welcome" data-t="help"></button><a id="bug" target="_blank" rel="noopener" data-t="bug"></a></div>
+  <div class="row more"><button data-open="welcome" data-t="help"></button><a id="bug" data-t="bug"></a></div>
   <button class="done" data-close data-t="close"></button>
 </div></dialog>
 <script type="module" src="welcome.js"></script>
