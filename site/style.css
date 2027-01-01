@@ -31,6 +31,10 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 @media (prefers-reduced-motion:reduce){.w.off,.w.on,.ph .w.on{transition:none;scale:none;transform:none;text-shadow:none}}
 .w.pick{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .fr{text-align:center}
+.fr:not([lang=fr]),details [lang]:not([lang=fr]){font-family:-apple-system,system-ui,sans-serif;unicode-bidi:plaintext}
+.fr:is([lang=ur],[lang=fa],[lang=ps],[lang=ku],[lang=ug],[lang=nqo]){font-size:1.1875rem;line-height:1.9}
+details [dir=rtl]{text-align:right;line-height:1.9}
+#lang-note{text-align:center;padding-bottom:1rem}
 .v.now .fr{color:var(--accent)}
 details{color:var(--soft);font-size:.875rem;text-align:left;white-space:pre-line}
 summary{min-height:3rem;display:flex;align-items:center;justify-content:center;cursor:pointer}

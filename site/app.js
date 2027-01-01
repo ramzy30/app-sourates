@@ -18,6 +18,8 @@ const audio = new Audio();
 audio.preload = 'auto';
 
 const index = await (await fetch('data/index.json')).json();
+const langs = await (await fetch('data/langs.json')).json();
+let lang = langs[0]; // langue de la traduction ; le français est dans data/N.json, les autres dans data/tr
 let sura = 1, reciter = 'alafasy', verses = [], rows = [], pcm = new Map();
 // rep : 1 = lecture normale, 0 = en boucle. then : 'next' ou 'stop' après les répétitions.
 const set = { rep: 0, then: 'next', pause: 1, speed: 1, ph: 1, fr: 1 };
@@ -147,7 +149,7 @@ async function fetchSura(n, dir) {
   jobNote = ''; list();
   const lock = await navigator.wakeLock?.request('screen').catch(() => null);
   try {
-    await offline.download(`data/${n}.json`, Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
+    await offline.download([`data/${n}.json`, ...lang.k === 'fr' ? [] : [trFile(n)]], Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
       mine.done = done;
       if (tab === 'off' && $('d-passage').open) $('act').textContent = `Arrêter (${index[n - 1].ph}, ${Math.floor(100 * done / total)} %)`;
     });
@@ -171,13 +173,49 @@ function row(v, i) {
   box.dataset.v = i;
   box.append(el('p', 'n', 'Verset ' + v.n));
   const ar = line('ar', v.ar, 'ar'), ph = line('ph', v.ph);
-  box.append(el('p', 'fr', v.fr));
-  if (v.no) { const d = el('details'); d.append(el('summary', '', 'Notes du traducteur'), v.no); box.append(d); }
-  return { box, ar, ph };
+  const fr = el('p', 'fr'); box.append(fr);
+  const r = { box, ar, ph, fr, no: null }; gloss(r, i);
+  return r;
 }
+// ---------- langue de la traduction ----------
+let foreign = null; // traduction de la sourate ouverte : { k, t, o } ; null = français
+const trFile = (n, k = lang.k) => `data/tr/${k}/${n}.json`;
+function gloss(r, i) {
+  const l = foreign ? lang : langs.find(x => x.k === 'fr'), note = foreign ? foreign.o[i + 1] : verses[i].no;
+  r.fr.textContent = foreign ? foreign.t[i] : verses[i].fr;
+  r.fr.lang = l.k; r.fr.dir = l.dir;
+  r.no?.remove(); r.no = null;
+  if (note) { const d = el('details'), p = el('div', '', note); p.lang = l.k; p.dir = l.dir; d.append(el('summary', '', 'Notes du traducteur'), p); r.box.append(d); r.no = d; }
+}
+async function fetchGloss(n, l) { // null si française ou introuvable (sans réseau) : le français reste affiché
+  if (l.k === 'fr') return null;
+  try { const r = await fetch(trFile(n, l.k)); return r.ok ? { k: l.k, ...await r.json() } : null; } catch { return null; }
+}
+function credit() {
+  const miss = lang.k !== 'fr' && verses.length && !foreign, l = lang, a = el('a', '', 'QuranEnc.com');
+  a.href = `https://quranenc.com/fr/browse/${l.key}`;
+  $('by').replaceChildren(l.k === 'fr' ? 'Traduction : Rachid Maach, ' : `Traduction : ${l.by}, `, a, `, version ${l.ver}. `);
+  $('lang-note').hidden = !miss;
+  $('lang-note').textContent = `${l.fr} indisponible sans réseau pour cette sourate : le français est affiché.`;
+}
+async function speak(k) { // change de langue sans toucher à la lecture en cours
+  const l = langs.find(x => x.k === k) ?? langs.find(x => x.k === 'fr');
+  lang = l; try { localStorage.lang = l.k; } catch { /* stockage refusé */ }
+  const n = sura, got = await fetchGloss(n, l);
+  if (lang !== l || sura !== n) return;
+  foreign = got;
+  if (verses.length) { rows.forEach(gloss); show(sel.v); }
+  credit();
+  // Les sourates téléchargées doivent aussi avoir cette traduction sans réseau.
+  if (l.k !== 'fr') offline.kept().then(m => offline.texts([...new Set([...m.keys()].map(x => trFile(x.split('/')[1], l.k)))])).catch(() => {});
+}
+for (const l of langs) $('lang').append(new Option(l.fr === l.name ? l.fr : `${l.fr} · ${l.name}`, l.k));
+try { lang = langs.find(l => l.k === localStorage.lang) ?? langs.find(l => l.k === 'fr'); } catch { lang = langs.find(l => l.k === 'fr'); }
+$('lang').value = lang.k;
+$('lang').onchange = () => speak($('lang').value);
 $('sources').innerHTML = 'Texte arabe : <a href="https://tanzil.net">Tanzil</a> (CC BY 3.0, reproduit sans modification). ' +
   'Phonétique : <a href="https://tanzil.net/trans/">Tanzil</a>, orthographe adaptée au français et contrôlée par script d’après l’arabe. ' +
-  'Traduction : Rachid Maach, <a href="https://quranenc.com/fr/browse/french_rashid">QuranEnc.com</a>, version 1.0.6. ' +
+  '<span id="by"></span>' +
   'Noms français des sourates : <a href="https://www.npmjs.com/package/quran-cloud">quran-cloud</a> (CC BY-SA 4.0). ' +
   'Horodatages : <a href="https://github.com/cpfair/quran-align">quran-align</a> (CC BY 4.0). ' +
   'Audio : <a href="https://everyayah.com">EveryAyah</a>. Polices : Amiri Quran et Manrope (OFL). ' +
@@ -239,10 +277,12 @@ async function open(n, at) { // at : passage à retrouver ; rend true si la sour
   stop();
   const mine = ++token;
   say('Chargement…');
-  let d;
+  let d; const l = lang, tr = fetchGloss(n, l);
   try { const r = await fetch(`data/${n}.json`); if (!r.ok) throw 0; d = await r.json(); }
   catch { if (mine === token && !verses.length) paint(); if (mine === token) say('Sourate indisponible sans réseau. Vérifie ta connexion.'); return false; }
+  const got = await tr;
   if (mine !== token) return false;
+  foreign = lang === l ? got : null;
   sura = n; track = null; pick = null; after = null; lit = null; now = null; step = null;
   pcm = new Map();
   verses = d.verses.map((v, i) => ({ ...v, n: i + 1 }));
@@ -252,7 +292,8 @@ async function open(n, at) { // at : passage à retrouver ; rend true si la sour
   $('title').textContent = index[n - 1].ar; $('title').lang = 'ar';
   $('subtitle').textContent = `${index[n - 1].ph} · ${index[n - 1].fr} · ${verses.length} versets`;
   $('basmala').textContent = d.basmala ?? ''; $('basmala').hidden = !d.basmala;
-  rows = verses.map(row);
+  rows = verses.map(row); credit();
+  if (lang !== l) speak(lang.k);
   $('verses').replaceChildren(...rows.map(r => r.box));
   $('jump').replaceChildren(...verses.map((v, i) => new Option('Verset ' + v.n, i)));
   scrollTo(0, 0); paint();

@@ -27,6 +27,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
 <body>
 <header><h1 id="title"></h1><p id="subtitle"></p><p id="basmala" lang="ar" hidden></p></header>
 <p id="report" role="status" hidden></p>
+<p id="lang-note" class="sub" role="status" hidden></p>
 <main id="verses"></main>
 <footer><p id="sources"></p></footer>
 <div id="bar">
@@ -80,7 +81,8 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
   <h3 id="l-theme">Thème</h3><div class="seg" role="group" aria-labelledby="l-theme"><button data-theme-set="dark">Sombre</button><button data-theme-set="light">Clair</button></div>
   <h3 id="l-ph">Phonétique</h3><div class="seg" role="group" aria-labelledby="l-ph"><button data-set="ph" data-value="1">Affichée</button><button data-set="ph" data-value="0">Masquée</button></div>
   <p class="sub">‘ : son « ‘ayn », au fond de la gorge. ’ : petit arrêt de la voix. â, î, oû : son long. dh, th : comme « this » et « think » en anglais. Le tiret sépare deux lettres (as-hâb se lit s puis h).</p>
-  <h3 id="l-fr">Traduction française</h3><div class="seg" role="group" aria-labelledby="l-fr"><button data-set="fr" data-value="1">Affichée</button><button data-set="fr" data-value="0">Masquée</button></div>
+  <h3 id="l-fr">Traduction</h3><div class="seg" role="group" aria-labelledby="l-fr"><button data-set="fr" data-value="1">Affichée</button><button data-set="fr" data-value="0">Masquée</button></div>
+  <label>Langue de la traduction<select id="lang"></select></label>
   <div class="row more"><button data-open="welcome">Aide et installation</button><a id="bug" target="_blank" rel="noopener">Signaler une erreur</a></div>
   <button class="done" data-close>Fermer</button>
 </div></dialog>
