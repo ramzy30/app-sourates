@@ -190,3 +190,24 @@ svg{width:1.75rem;height:1.75rem;fill:currentColor;display:block;margin:auto}
 .tafsir>:is([lang=ur],[lang=fa],[lang=ps],[lang=ku],[lang=ug],[lang=ar]){font-size:1.125rem;line-height:1.9}
 #tf-by:empty{display:none}
 #tf-by{margin-top:.75rem}
+/* Tajwid : mêmes couleurs pour les balises et pour le surlignage de Safari (sans variables, mal gérées par ::highlight). */
+.tj-s{color:#7f9195}[data-theme=light] .tj-s{color:#7b898c}::highlight(tjd-s){color:#7f9195}::highlight(tjl-s){color:#7b898c}
+.tj-g{color:#5fd37a}[data-theme=light] .tj-g{color:#14783a}::highlight(tjd-g){color:#5fd37a}::highlight(tjl-g){color:#14783a}
+.tj-n{color:#c9a0ff}[data-theme=light] .tj-n{color:#7a3fc4}::highlight(tjd-n){color:#c9a0ff}::highlight(tjl-n){color:#7a3fc4}
+.tj-q{color:#6ab7ff}[data-theme=light] .tj-q{color:#1565c0}::highlight(tjd-q){color:#6ab7ff}::highlight(tjl-q){color:#1565c0}
+.tj-2{color:#f3d76b}[data-theme=light] .tj-2{color:#8a6900}::highlight(tjd-2){color:#f3d76b}::highlight(tjl-2){color:#8a6900}
+.tj-4{color:#ff9f5a}[data-theme=light] .tj-4{color:#bd5200}::highlight(tjd-4){color:#ff9f5a}::highlight(tjl-4){color:#bd5200}
+.tj-5{color:#ff6b6b}[data-theme=light] .tj-5{color:#c81e1e}::highlight(tjd-5){color:#ff6b6b}::highlight(tjl-5){color:#c81e1e}
+.tj-6{color:#ff5fb0}[data-theme=light] .tj-6{color:#a3006b}::highlight(tjd-6){color:#ff5fb0}::highlight(tjl-6){color:#a3006b}
+.ar i,#basmala i{font-style:normal}
+#tj-leg{list-style:none;padding:0;margin:.25rem 0 .75rem;font-size:.9375rem;display:grid;gap:.375rem}
+#tj-leg li{display:flex;align-items:center;gap:.625rem}
+.dot{width:1rem;height:1rem;border-radius:50%;background:currentColor;flex:none}
+#tj-note{padding-bottom:.75rem}
+#tj-by:empty{display:none}
+#tj-by{margin-top:.75rem}
+.seg button:disabled{opacity:.45}
+.inked #verses{-webkit-user-select:none;user-select:none}
+.inked .v{-webkit-user-select:text;user-select:text;pointer-events:none}
+.inked .v>:not(.ar){-webkit-user-select:none;user-select:none}
+.inked .v>:is(.star,details){pointer-events:auto}
