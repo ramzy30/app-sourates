@@ -373,7 +373,7 @@ async function fetchGloss(n, l) { // null si française ou introuvable (sans ré
 function credit() {
   const miss = lang.k !== 'fr' && verses.length && !foreign, l = lang, a = (url, name) => `<a href="${url}">${name}</a>`;
   const by = (l.k === 'fr' ? 'Rachid Maach' : l.by).replace(/[<&]/g, c => `&#${c.charCodeAt(0)};`);
-  $('sources').innerHTML = T('src', { tanzil: a('https://tanzil.net', 'Tanzil'), translit: a('https://tanzil.net/trans/', 'Tanzil'),
+  $('sources').innerHTML = T('src', { stats: a('https://www.goatcounter.com', 'GoatCounter'), tanzil: a('https://tanzil.net', 'Tanzil'), translit: a('https://tanzil.net/trans/', 'Tanzil'),
     by: `<span id="by">${T('by', { t: by, link: a(`https://quranenc.com/${ui === 'fr' ? 'fr' : 'en'}/browse/${l.key}`, 'QuranEnc.com'), v: l.ver })}</span>`,
     cloud: a('https://www.npmjs.com/package/quran-cloud', 'quran-cloud'), align: a('https://github.com/cpfair/quran-align', 'quran-align'), audio: `${a('https://quran.foundation', 'Quran Foundation')}, ${a('https://everyayah.com', 'EveryAyah')} (${Object.values(RECITERS).map(r => r.name).join(ui === 'ar' || ui === 'ur' ? '، ' : ', ')})` }); // crédit demandé par Quran.com le 02/01/2027
   $('tj-by').innerHTML = set.taj ? T('tjBy', { link: a('https://github.com/cpfair/quran-tajweed', 'quran-tajweed') }) : '';
