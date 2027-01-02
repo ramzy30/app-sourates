@@ -1,5 +1,5 @@
 import { decode, buildTrack } from './audio.js';
-import { build } from './search.js';
+import { build, digits } from './search.js';
 import { understand } from './phrase.js';
 import * as offline from './offline.js';
 import { english } from './phon.js';
@@ -23,6 +23,7 @@ audio.preload = 'auto';
 
 const index = await (await fetch('data/index.json')).json();
 const langs = await (await fetch('data/langs.json')).json();
+const JUZ = await (await fetch('data/juz.json')).json(); // début de chaque juz : [sourate, verset]
 const names = ['en', 'es', 'tr'].includes(ui) ? (await (await fetch('data/names.json')).json())[ui] : null; // sens du nom des sourates
 const called = i => ui === 'ar' || ui === 'ur' ? i.ar : i.ph;
 const sense = i => ui === 'fr' ? i.fr : names?.[i.n - 1] ?? '';
@@ -74,7 +75,9 @@ function list() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
   $('search').hidden = tab !== 'all';
   $('act').hidden = $('act-note').hidden = $('tools').hidden = true;
-  if (tab !== 'all') { (tab === 'fav' ? favourites : downloads)(); return; }
+  if (tab !== 'all') { ({ fav: favourites, off: downloads, juz: juzList })[tab](); return; }
+  const wantedJuz = /^(?:al-)?(?:dj|j|y|dsch|d)(?:ou|oo|u)[zs]{1,2}['’]?\s*(\d+)$|^(?:cüz|cuz|(?:ال)?جزء|پارہ|para)\s*(\d+)$|^(\d+)\.?\s*(?:juz|cüz|cuz)$/i.exec(digits($('search').value).trim());
+  if (wantedJuz) { const j = +(wantedJuz[1] ?? wantedJuz[2] ?? wantedJuz[3]); fill(JUZ[j - 1] ? [el('h3', 'sub', T('juz', { n: j })), ...parts(j - 1)] : [], T('none')); return; }
   const asked = understand($('search').value, index, search, sura);
   if (asked && (ui === 'fr' || asked.length)) { // les phrases sont comprises en français ; ailleurs, la recherche simple prend le relais
     fill(asked.map(ask), T('askNo'));
@@ -92,6 +95,32 @@ function list() {
   $('none').hidden = !!found.length;
 }
 let tab = 'all';
+// ---------- juz ----------
+const juzOf = (n, v) => JUZ.findLastIndex(([s, a]) => s < n || (s === n && a <= v)); // n : sourate, v : verset, à partir de 1
+function pieces(j) { // sourates d'un juz, avec leurs versets
+  const [s, a] = JUZ[j], [s2, a2] = JUZ[j + 1] ?? [115, 1], out = [];
+  for (let n = s; n <= 114 && (n < s2 || (n === s2 && a2 > 1)); n++) out.push({ n, from: n === s ? a : 1, to: n === s2 ? a2 - 1 : index[n - 1].v });
+  return out;
+}
+const parts = j => pieces(j).map(({ n, from, to }) => {
+  const i = index[n - 1], b = el('button', 'item'), box = el('span', 'names'), ar = el('span', 'name-ar', i.ar);
+  ar.lang = 'ar';
+  box.append(el('span', 'name', i.ph), el('span', 'sub', from === 1 && to === i.v ? T('nv', { n: to }) : nameOf(S(from - 1, to - 1))));
+  b.append(el('span', 'num', String(n)), box, ar);
+  b.setAttribute('aria-current', n === sura && sel.v + 1 >= from && sel.v < to);
+  b.onclick = async () => { $('d-passage').close(); if ((n !== sura || !verses.length) && !await open(n)) return; jump(from - 1); };
+  return b;
+});
+function juzList() {
+  const at = juzOf(sura, sel.v + 1);
+  fill(JUZ.map((_, j) => {
+    const box = el('details', 'juz'), head = el('summary', 'item'), all = pieces(j), ends = [all[0], all.at(-1)].map(p => called(index[p.n - 1])), txt = el('span', 'names');
+    txt.append(el('span', 'name', T('juz', { n: j + 1 })), el('span', 'sub', [...new Set(ends)].join(' – ')));
+    head.append(txt); head.setAttribute('aria-current', j === at); box.append(head);
+    box.ontoggle = () => { if (box.open && box.children.length === 1) box.append(...parts(j)); };
+    return box;
+  }), T('none'));
+}
 function ask(x) { // une phrase comprise : ce qui sera lu, à lancer d'un toucher
   const b = el('button', 'item ask'), names = el('span', 'names'), name = called(index[x.i.n - 1]);
   if (x.tooFar) {
@@ -234,6 +263,7 @@ function row(v, i) {
   };
   box.dataset.v = i;
   box.append(el('p', 'n', T('v', { n: v.n })));
+  const j = JUZ.findIndex(([s, a]) => s === sura && a === v.n); if (j >= 0) box.append(el('p', 'sub new-juz', T('juz', { n: j + 1 })));
   const ar = line('ar', v.ar, 'ar'), ph = line('ph', spelled(v), 'ar-Latn');
   const fr = el('p', 'fr'), star = starOf(() => S(i), sura); box.append(fr, star); star.show();
   const r = { box, ar, ph, fr, star, no: null }; gloss(r, i);
@@ -295,6 +325,7 @@ function car() {
   $('car-sura').textContent = called(index[sura - 1]);
   $('car-verse').textContent = big;
   $('car-hint').textContent = small === big ? '' : small.startsWith(big + ' · ') ? small.slice(big.length + 3) : small;
+  for (const [k, x] of [['voice', RECITERS[reciter].short], ['sura', called(index[sura - 1])], ['verse', String(sel.v + 1)]]) document.querySelector(`[data-car=${k}] span`).textContent = x;
   $('car-loop').setAttribute('aria-pressed', !set.rep);
   $('car-rep').textContent = !set.rep ? T('carOn') : set.rep === 1 ? T('carSeq') : T(set.then === 'next' ? 'carNext' : 'carStop', { n: set.rep });
 }
@@ -671,6 +702,21 @@ async function lampOn() { // l'écran reste allumé tant que le mode voiture est
   } catch { /* refusé (batterie faible) : sans conséquence sur le son */ }
 }
 $('drive').onclick = () => { pick = null; paint(); $('car').showModal(); lampOn(); };
+// À l'arrêt seulement (boutons absents pendant la lecture) : un toucher ouvre la liste, un autre choisit ; la lecture attend le gros bouton.
+for (const b of document.querySelectorAll('[data-car]')) b.onclick = () => {
+  const kind = b.dataset.car, box = $('cp-list');
+  if (kind === 'verse' && !verses.length) return;
+  const big = (text, sub, on, go) => { const x = el('button', ''); x.append(el('b', '', text)); if (sub) x.append(el('span', '', sub)); x.setAttribute('aria-current', on); x.onclick = () => { $('car-pick').close(); go(); }; return x; };
+  $('cp-name').textContent = T({ voice: 'reciter', sura: 'choose', verse: 'jump' }[kind]);
+  box.className = kind;
+  box.replaceChildren(...kind === 'voice' ? Object.entries(RECITERS).map(([k, r]) => big(r.name, '', k === reciter, () => { if (k !== reciter) voice(k); }))
+    : kind === 'verse' ? verses.map((v, i) => big(String(v.n), '', i === sel.v, () => jump(i)))
+    : [...favs.map(f => { const x = big('★ ' + called(index[f.n - 1]), join(titleOf(f), RECITERS[f.r]?.short), false, () => { if (RECITERS[f.r]) reciter = f.r; open(f.n, f); }); x.classList.add('wide'); return x; }),
+      ...index.map(i => big(`${i.n}. ${called(i)}`, '', i.n === sura, () => { if (i.n !== sura || !verses.length) open(i.n); }))]);
+  $('car-pick').showModal();
+  box.scrollTop = 0;
+  if (kind !== 'sura' || !favs.length) box.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'center' });
+};
 $('car-quit').onclick = () => $('car').close();
 $('car').onclose = () => { lamp?.release(); lamp = null; show(sel.v); };
 $('car-loop').onclick = () => { if (set.rep) before = set.rep; change('rep', set.rep ? 0 : before); };
@@ -684,7 +730,7 @@ for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
   if (b.dataset.open === 'd-passage') items.get(sura).b.scrollIntoView({ block: 'center' });
 };
 for (const d of document.querySelectorAll('dialog:not(#car)')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
-for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; list(); $('scroll').scrollTop = 0; };
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; list(); $('scroll').scrollTop = 0; if (tab === 'juz') $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'center' }); };
 $('search').onfocus = yieldSound;
 $('d-passage').addEventListener('close', () => { if (held) resume(); purge(); });
 $('search').oninput = () => { list(); $('scroll').scrollTop = 0; };

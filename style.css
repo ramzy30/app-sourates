@@ -1,6 +1,6 @@
 @font-face{font-family:"Amiri Quran";src:url(fonts/amiri-quran-arabic-400-normal.woff2) format("woff2");font-display:block}
 @font-face{font-family:Manrope;src:url(fonts/manrope-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root,#car{color-scheme:dark;--bg:#0a1418;--glow:#16333b;--card:#112026;--ink:#eaf0ef;--soft:#96a8ab;--line:#1f3339;--accent:#f4bd86;--on:#2b1705;--shade:rgb(0 0 0/.55)}
+:root,#car,#car-pick{color-scheme:dark;--bg:#0a1418;--glow:#16333b;--card:#112026;--ink:#eaf0ef;--soft:#96a8ab;--line:#1f3339;--accent:#f4bd86;--on:#2b1705;--shade:rgb(0 0 0/.55)}
 [data-theme=light]{color-scheme:light;--bg:#f2f5f5;--glow:#dbe8e9;--card:#fff;--ink:#12242a;--soft:#53666a;--line:#d5dfe0;--accent:#93490f;--on:#fff;--shade:rgb(18 36 42/.22)}
 *{box-sizing:border-box;margin:0}
 body{color:var(--ink);font:1rem/1.5 Manrope,-apple-system,system-ui,sans-serif;max-width:34rem;margin:auto;
@@ -31,14 +31,14 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 @media (prefers-reduced-motion:reduce){.w.off,.w.on,.ph .w.on{transition:none;scale:none;transform:none;text-shadow:none}}
 .w.pick{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .fr{text-align:center}
-.fr:not([lang=fr]),details [lang]:not([lang=fr]){font-family:-apple-system,system-ui,sans-serif;unicode-bidi:plaintext}
+.fr:not([lang=fr]),.v details [lang]:not([lang=fr]){font-family:-apple-system,system-ui,sans-serif;unicode-bidi:plaintext}
 .fr:is([lang=ur],[lang=fa],[lang=ps],[lang=ku],[lang=ug],[lang=nqo]){font-size:1.1875rem;line-height:1.9}
-details [dir]{text-align:start}
-details [dir=rtl]{line-height:1.9}
+.v details [dir]{text-align:start}
+.v details [dir=rtl]{line-height:1.9}
 #lang-note{text-align:center;padding-bottom:1rem}
 .v.now .fr{color:var(--accent)}
-details{color:var(--soft);font-size:.875rem;text-align:start;white-space:pre-line}
-summary{min-height:3rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.v details{color:var(--soft);font-size:.875rem;text-align:start;white-space:pre-line}
+summary{-webkit-tap-highlight-color:transparent;min-height:3rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
 footer{color:var(--soft);font-size:.8125rem;padding-top:1.5rem;border-top:1px solid var(--line)}
 footer a{color:inherit}
 #bar{position:fixed;inset:auto 0 0;background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(1.5rem) saturate(1.4);backdrop-filter:blur(1.5rem) saturate(1.4);border-top:1px solid var(--line);padding:.25rem 1rem calc(env(safe-area-inset-bottom) + .5rem);display:grid;gap:.5rem;justify-items:stretch}
@@ -96,7 +96,7 @@ label select{color:var(--ink);font-size:1rem}
 #drive{width:3.5rem;color:var(--soft)}
 #car{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;background:#000;color:var(--ink);overflow:hidden;-webkit-user-select:none;user-select:none;
 padding:calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + 1rem) calc(env(safe-area-inset-bottom) + 1rem) calc(env(safe-area-inset-left) + 1rem)}
-#car[open]{display:grid;gap:.75rem;grid-template:"q q" 4.5rem "t t" auto "b b" auto "p p" minmax(7rem,1.4fr) "l r" minmax(5.5rem,1fr) "o o" 5rem/1fr 1fr}
+#car[open]{display:grid;gap:.75rem;grid-template:"q n" 4.5rem "t t" auto "b b" auto "p p" minmax(7rem,1.4fr) "l r" minmax(5.5rem,1fr) "o o" 5rem/1fr 1fr}
 #car button{min-height:4.5rem;border-radius:1.25rem;background:var(--card)}
 #car svg{width:3.5rem;height:3.5rem}
 #car-quit{grid-area:q;justify-self:start;padding:0 1.5rem;font-size:1.125rem}
@@ -112,12 +112,26 @@ padding:calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) +
 #car-loop span{font-size:1rem;color:var(--soft)}
 #car-loop[aria-pressed=true]{border-color:var(--accent)}
 #car-loop[aria-pressed=true] *{color:var(--accent)}
-#car-before{grid-area:b;display:flex;align-items:center;gap:.75rem;font-size:1.0625rem}
-#car-before p{flex:1}
-#car-before button{padding:0 1.25rem}
-#car.playing #car-before{visibility:hidden}
+#car-tip{grid-area:n;align-self:center;text-align:end;font-size:.9375rem;line-height:1.3;color:var(--soft)}
+#car-before{grid-area:b;display:flex;gap:.75rem}
+#car-before button{flex:1 1 0;min-width:0;padding:0 .5rem}
+#car-before :is(b,span){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#car-before span{color:var(--soft);font-size:.9375rem}
+#car.playing :is(#car-before,#car-tip){visibility:hidden}
+#car-pick{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;background:#000;color:var(--ink);overflow:hidden;padding:calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + 1rem) 0 calc(env(safe-area-inset-left) + 1rem)}
+#car-pick[open]{display:flex;flex-direction:column;gap:.75rem}
+.cp-top{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.cp-top h2{font-size:1.25rem;outline:0}
+#car-pick button{min-height:4.5rem;min-width:4.5rem;border-radius:1.25rem;background:var(--card);padding:.25rem 1rem;font-size:1.25rem;overflow-wrap:anywhere;border:2px solid transparent}
+#car-pick button span{display:block;font-size:1rem;color:var(--soft)}
+#car-pick button[aria-current=true]{border-color:var(--accent);color:var(--accent)}
+#cp-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:.75rem;align-content:start;padding-bottom:calc(env(safe-area-inset-bottom) + 1rem)}
+#cp-list.sura{grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr))}
+#cp-list.sura button{padding:.25rem .5rem;font-size:1.125rem}
+#cp-list.verse{grid-template-columns:repeat(auto-fill,minmax(4.5rem,1fr))}
+#cp-list .wide{grid-column:1/-1}
 @media (max-height:640px) and (orientation:portrait){#car[open]{grid-template-rows:4.5rem auto auto minmax(4.5rem,1fr) minmax(4.5rem,1fr) 4.5rem}#car-verse{font-size:2.5rem}}
-@media (orientation:landscape){#car[open]{grid-template:"q t t" auto "b b b" auto "l p r" minmax(5rem,1fr) "o o o" 4.5rem/1fr 1.4fr 1fr}#car-verse{font-size:2.25rem}#car-hint{min-height:0}#car.playing #car-before{display:none}}
+@media (orientation:landscape){#car[open]{grid-template:"q t n" auto "b b b" auto "l p r" minmax(5rem,1fr) "o o o" 4.5rem/1fr 1.4fr 1fr}#car-verse{font-size:2.25rem}#car-hint{min-height:0}#car.playing #car-before{display:none}}
 .no-ph .ph,.no-fr .fr,.no-fr .v details{display:none}
 svg{width:1.75rem;height:1.75rem;fill:currentColor;display:block;margin:auto}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -134,7 +148,7 @@ svg{width:1.75rem;height:1.75rem;fill:currentColor;display:block;margin:auto}
 .w-top select{flex:0 1 auto;max-width:12rem}
 /* Les boutons de lecture gardent leur sens, même quand l'écran se lit de droite à gauche. */
 .play,#car{direction:ltr}
-[dir=rtl] :is(#car-text,#car-before,#car-loop,#car-quit){direction:rtl}
+[dir=rtl] :is(#car-text,#car-before,#car-tip,#car-loop,#car-quit){direction:rtl}
 #w-how>button{width:100%;margin-top:.75rem;border:1px solid var(--line);border-radius:.75rem;font-weight:600;color:var(--accent)}
 #w-go{margin-top:auto;min-height:3.5rem;border-radius:1rem;background:var(--accent);color:var(--on);font-weight:700;font-size:1.0625rem;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 1.25rem);box-shadow:0 .5rem 0 1rem var(--bg)}
 .more{gap:.5rem;margin-bottom:.5rem}
@@ -163,3 +177,11 @@ svg{width:1.75rem;height:1.75rem;fill:currentColor;display:block;margin:auto}
 #tools button{flex:1 1 0;padding:0 .75rem;border:1px solid var(--line);border-radius:.75rem;font-size:.9375rem}
 #undo{color:var(--accent);font-weight:600}
 #clear.sure{background:var(--bg);font-weight:600}
+.juz{border-bottom:1px solid var(--line)}
+.juz summary{list-style:none;justify-content:flex-start}
+.juz summary::-webkit-details-marker{display:none}
+.juz summary::after{content:'';width:.6rem;height:.6rem;margin-inline:.5rem;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.juz[open] summary::after{transform:rotate(-135deg)}
+.juz .item:not(summary){background:var(--bg)}
+#list>h3{padding:.75rem 1rem}
+.new-juz{color:var(--accent)}

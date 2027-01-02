@@ -1,5 +1,5 @@
 // Recherche d'une sourate par numéro, arabe, phonétique ou français, et accès direct à un verset (« 2:255 », « baqara 255 »).
-const digits = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660);
+export const digits = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660);
 // Orthographes ramenées à une forme commune : Baqarah = baqara, Yoûnous = Yunus, Luqmân = louqman.
 const plain = s => digits(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u0640]/g, '')
   .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')

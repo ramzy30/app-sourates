@@ -52,8 +52,10 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
   <button id="car-prev" data-ta="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
   <button id="car-next" data-ta="next"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
   <button id="car-loop"><b data-t="loop"></b><span id="car-rep"></span></button>
-  <div id="car-before"><p data-t="carTip"></p><button data-open="d-passage" data-t="change"></button></div>
+  <p id="car-tip" data-t="carTip"></p>
+  <div id="car-before"><button data-car="voice"><b data-t="reciter"></b><span></span></button><button data-car="sura"><b data-t="oneS"></b><span></span></button><button data-car="verse"><b data-t="mVerse"></b><span></span></button></div>
 </dialog>
+<dialog id="car-pick" aria-labelledby="cp-name"><div class="cp-top"><h2 id="cp-name" tabindex="-1" autofocus></h2><button data-close data-t="close"></button></div><div id="cp-list"></div></dialog>
 <dialog id="welcome" aria-labelledby="w-name"><div>
   <div class="row w-top"><img src="icon-192.png" alt="" width="80" height="80"><select class="ui" data-ta="uiLang"></select></div>
   <h2 id="w-name" tabindex="-1" autofocus>Ayaloop</h2>
@@ -68,7 +70,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
   <button class="done" data-close data-t="close"></button>
 </div></dialog>
 <dialog id="d-passage" data-ta="choose">
-  <div class="find" autofocus tabindex="-1"><div class="seg" role="group" data-ta="list"><button data-tab="all" data-t="tabAll"></button><button data-tab="fav" data-t="tabFav"></button><button data-tab="off" data-t="tabOff"></button></div><input id="search" type="search" data-ta="search" data-tp="searchTip" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"><p class="sub" data-t="dictate"></p></div>
+  <div class="find" autofocus tabindex="-1"><div class="seg" role="group" data-ta="list"><button data-tab="all" data-t="tabAll"></button><button data-tab="juz" data-t="tabJuz"></button><button data-tab="fav" data-t="tabFav"></button><button data-tab="off" data-t="tabOff"></button></div><input id="search" type="search" data-ta="search" data-tp="searchTip" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"><p class="sub" data-t="dictate"></p></div>
   <div id="scroll"><button id="act" hidden></button><p id="act-note" role="status" hidden></p><div id="tools" class="row" hidden><button id="undo" data-t="undo"></button><button id="clear" data-t="clear"></button></div><div id="list"></div><p id="none" role="status" hidden data-t="none"></p></div>
   <div class="foot">
     <div id="reciter" class="seg" role="group" data-ta="reciter"></div>
