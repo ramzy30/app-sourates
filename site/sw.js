@@ -1,5 +1,5 @@
 // Ouverture sans réseau. V est l'empreinte des fichiers de l'app, écrite par scripts/version.py avant chaque mise en ligne.
-const V = '21007532394d6dbe2f7430ae558cb7e9af7a13bf98ef69ba1a83f0380143324a';
+const V = '29679a472daefc67a963c049c90343568ffb2c2b8f51bc753f582e90cc3cac5f';
 const SHELL = ['index.html', 'style.css', 'app.js', 'audio.js', 'search.js', 'phrase.js', 'offline.js', 'welcome.js', 'i18n.js', 'phon.js', 'i18n/fr.json', 'i18n/en.json', 'i18n/ar.json', 'i18n/de.json', 'i18n/es.json', 'i18n/id.json', 'i18n/tr.json', 'i18n/ur.json',
   'manifest.webmanifest', 'data/index.json', 'data/juz.json', 'data/tafsir.json', 'data/langs.json', 'data/names.json',
   'fonts/amiri-quran-arabic-400-normal.woff2', 'fonts/manrope-latin-wght-normal.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
