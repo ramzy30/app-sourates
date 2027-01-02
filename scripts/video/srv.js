@@ -1,0 +1,2 @@
+const fs=require('fs'),P=require('path'),R=P.join(__dirname,'../../site'),ty={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.png':'image/png'};
+require('http').createServer((q,r)=>{let u=q.url.split('?')[0];const f=u.startsWith('/tt/')?P.join(__dirname,u.slice(4)):P.join(R,u==='/'?'index.html':u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':ty[P.extname(f)]||''});r.end(fs.readFileSync(f))}).listen(8170);
