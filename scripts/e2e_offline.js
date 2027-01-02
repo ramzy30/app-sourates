@@ -25,7 +25,14 @@ await tab('fav');ok('aucun favori',await p.isVisible('#none'));await p.tap('#act
 await p.tap('[data-mode=words]');await word(p,'[data-v="4"] .ar .w',1);await word(p,'[data-v="4"] .ar .w',2);await w(600);await tab('fav');await p.tap('#act');await w(100);await p.screenshot({path:T+'/favoris.png'});await shut();
 await p.close();await open();await w(400);s=await st();ok('mots retrouves',s.h==='Verset 5, mots 2 à 3'&&s.mode==='words',s.h);
 await tab('fav');await p.tap('.entry .item >> nth=1');await w(1200);s=await st();ok('favori : ouvre et lance',!s.p&&s.h.startsWith('Versets 2 à 4')&&s.mode==='range',JSON.stringify(s));
-await tab('fav');await p.tap('.erase >> nth=0');ok('effacer demande un 2e toucher',await p.evaluate(()=>document.querySelectorAll('.entry').length)===2);await p.tap('.erase >> nth=0');ok('favori efface',await p.evaluate(()=>document.querySelectorAll('.entry').length)===1);
+const names=()=>p.evaluate(()=>[...document.querySelectorAll('.entry .item')].map(e=>e.innerText.replace(/\s+/g,' ')).join(' / ')),count=()=>p.evaluate(()=>document.querySelectorAll('.entry').length),star=q=>p.getAttribute(q,'aria-pressed');
+await p.tap('[data-v="5"] .star');ok('etoile d un verset : ajoute sans changer la lecture',await star('[data-v="5"] .star')==='true'&&(await st()).h.startsWith('Versets 2 à 4'));
+await p.tap('#passage');await p.fill('#search','');await p.tap('.entry:has([data-sura="112"]) .star');ok('etoile d une sourate',await star('.entry:has([data-sura="112"]) .star')==='true');await p.screenshot({path:T+'/etoiles.png'});await p.fill('#search','2:255');await p.tap('#list .star');
+await p.tap('[data-tab=fav]');await w(100);const all=await names();ok('favoris : sourate entiere, verset precis, recitateur',await count()===5&&/Sourate entière · Al-Husary/.test(all)&&/Verset 255/.test(all)&&/Verset 6/.test(all),all);
+for(let i=0;i<3;i++)await p.tap('.erase >> nth=0');ok('3 favoris effaces',await count()===2);for(let i=0;i<3;i++)await p.tap('#undo');ok('3 annulations : tout revient, dans l ordre',await names()===all&&!await p.isVisible('#undo'),await names());
+await p.tap('#clear');ok('tout supprimer demande confirmation',await count()===5);await p.tap('#clear');ok('tout supprime',await p.isVisible('#none')&&await p.evaluate(()=>localStorage.fav)==='[]');await p.tap('#undo');ok('tout supprimer : annulable',await names()===all);await p.screenshot({path:T+'/favoris.png'});
+await p.tap('[data-tab=all]');await p.tap('[data-reciter=basit]');await p.tap('[data-tab=fav]');await p.tap('.entry:has-text("Versets 2 à 4") .item');await w(1000);s=await st();ok('favori : retrouve son recitateur',/Husary/.test(s.where)&&s.h.startsWith('Versets 2 à 4'),s.where);
+await p.tap('[data-v="5"] .star');ok('etoile retiree',await star('[data-v="5"] .star')==='false');await tab('fav');ok('favori retire',await count()===4);
 // Hors ligne
 await p.tap('[data-tab=off]');await w(250);const label=()=>p.textContent('#act');ok('taille annoncee',/^Télécharger Al-Faatiha par Al-Husary, environ \d+ Mo$/.test(await label()),await label());
 lag=500;await p.tap('#act');await w(600);const prog=await label();ok('progression',/^Arrêter \(Al-Faatiha, \d+ %\)$/.test(prog),prog);await p.tap('#act');await w(400);ok('arret : reprise proposee',/^Reprendre/.test(await label()),await label());
@@ -37,10 +44,18 @@ await p.tap('[data-open=d-view]');await p.selectOption('#lang','ja');await w(400
 await p.tap('#next');await w(700);s=await st();ok('sans reseau : suivant',!s.p&&s.h.startsWith('Versets 5 à 7'),s.h);
 await p.tap('#passage');await p.fill('#search','50');await p.tap('[data-sura="50"]');await w(500);s=await st();ok('sourate absente : message clair, la precedente reste',/sans réseau/.test(s.h)&&await p.evaluate(()=>document.querySelectorAll('.v').length)===7,s.h);
 await tab('off');await p.tap('[data-reciter=basit]');await w(300);await p.tap('#act');await w(500);ok('telechargement sans reseau : message',/interrompu/.test(await p.textContent('#act-note')),await p.textContent('#act-note'));
-await p.tap('.erase');await p.tap('.erase');await w(400);ok('sourate effacee',await p.isVisible('#none'));await shut();
+await p.tap('.erase');await w(300);ok('sourate effacee',await p.isVisible('#none'));await p.tap('#undo');await w(300);ok('telechargement recupere, sans reseau',/complète/.test(await p.textContent('.entry')));
+await p.tap('.erase');await w(200);await shut();await w(300);await tab('off');ok('effacee pour de bon a la fermeture',await p.isVisible('#none')&&!await p.isVisible('#undo'));await shut();
 // Ouverture sur une sourate jamais vue, sans réseau
 await p.evaluate(()=>{const s=JSON.parse(localStorage.state);s.n=50;localStorage.state=JSON.stringify(s)});await p.close();p=await c.newPage();p.on('pageerror',e=>ok('erreur page',false,e.message));await p.goto('http://localhost:8124/');await w(500);
 for(const q of['#toggle','#next','#drive'])await p.tap(q);await w(300);ok('rien a afficher : message, pas de plantage',/sans réseau/.test(await p.textContent('#hint')));await p.tap('#car-quit');down=false;audioDown=false;await p.tap('#toggle');await w(400);ok('reseau revenu : la sourate s ouvre',await p.evaluate(()=>document.querySelectorAll('.v').length)===45);
+await p.evaluate(()=>localStorage.clear());await p.close();
+// La façon de répéter reste quand on change de verset, de récitateur ou de sourate
+await c.addInitScript(()=>{localStorage.seen=1});await open();await w(300);const jump=async v=>{await p.tap('#passage');await p.selectOption('#jump',String(v));await w(700);return(await st()).h},sura=async n=>{await p.tap('#passage');await p.fill('#search',String(n));await p.tap(`[data-sura="${n}"]`);await w(900);return(await st()).h};
+await p.tap('[data-mode=words]');await word(p,'[data-v="1"] .ar .w',0);await word(p,'[data-v="1"] .ar .w',2);await w(500);let h=await jump(5);ok('3 mots gardes : autre verset',/^Verset 6, mots 1 à 3/.test(h),h);
+await p.tap('#passage');await p.tap('[data-reciter=husary]');await shut();await w(600);h=(await st()).h;ok('3 mots gardes : autre recitateur',/^Verset 6, mots 1 à 3/.test(h),h);h=await sura(112);ok('3 mots gardes : autre sourate',/^Verset 1, mots 1 à 3/.test(h),h);
+await p.tap('[data-mode=range]');await p.tap('[data-v="0"] .n');await p.tap('[data-v="1"] .n');await w(500);h=await sura(1);ok('2 versets gardes : autre sourate',/^Versets 1 à 2/.test(h),h);h=await jump(4);ok('2 versets gardes : autre verset',/^Versets 5 à 6/.test(h),h);h=await jump(6);ok('fin de sourate : pas de debordement',/^Verset 7/.test(h),h);
+await p.tap('[data-mode=verse]');await w(200);h=await jump(2);ok('retour a un seul verset',/^Verset 3/.test(h),h);
 await p.evaluate(()=>localStorage.clear());await p.close();
 // Mise à jour
 const css=fs.readFileSync(R+'/style.css','utf8')+'\n#title{outline:1px solid red}',sw=fs.readFileSync(R+'/sw.js','utf8');
