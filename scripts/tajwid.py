@@ -37,7 +37,7 @@ CLS = {'hamzat_wasl': 's', 'lam_shamsiyyah': 's', 'silent': 's', 'ghunnah': 'g',
        'idghaam_no_ghunnah': 'n', 'idghaam_mutajanisayn': 'n', 'idghaam_mutaqaribayn': 'n', 'qalqalah': 'q', 'madd_2': '2', 'madd_246': '4', 'madd_munfasil': 'm', 'madd_muttasil': '5', 'madd_6': '6'}
 RANK = '65mgni4qrh2s'
 HAMZA, OTHER = 'ءأإؤئ\u0654', set()
-# فرق 26:63, يسر 89:4, ونذر sourate 54 : ra lourd ou léger selon les savants, sans couleur
+# Ra discutés, tranchés par le relecteur : فرق 26:63 et ونذر sourate 54 lourds (règle de base), يسر 89:4 léger (sans couleur)
 def book(k, t):  # règles du livre, lues dans les signes du texte : (couleur, position)
     cl = []
     for i, c in enumerate(t):
@@ -67,7 +67,7 @@ def book(k, t):  # règles du livre, lues dans les signes du texte : (couleur, p
             if heavy is None:
                 heavy = cl[q][0] == 'ٱ' or vow(q) in ('\u064e', '\u064f') or j < last and nx[0] in 'خصضغطقظ' and nx[3] == w and vow(j+1) != '\u0650'
             sk = ''.join(x[0] for x in cl[max(0, j-4):j+2])
-            if heavy and ('كلفرق' in sk and k[0] == 26 or j == last and (sk.endswith('ذايسر') or sk.endswith('ىونذر') or sk.endswith('ونذر') and k[0] == 54)): heavy = False; OTHER.add(k)
+            if heavy and j == last and sk.endswith('ذايسر'): heavy = False; OTHER.add(k)
             if heavy: out.append(('r', i))
         if j == last and b in 'اى' and '\u064b' in cl[j-1][1]: out.append(('2', i))
         if j == last and b == 'ء' and '\u064b' in c: out.append(('2', i))
