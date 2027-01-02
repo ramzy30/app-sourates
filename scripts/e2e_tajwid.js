@@ -26,7 +26,7 @@ const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = pat
     ok(name + 'rien par défaut', !(await got()).length);
     await p.click('[data-open=d-view]'); ok(name + 'nom de la lecture', (await p.textContent('[data-set=taj][data-value="0"]')).includes('Hafs'));
     ok(name + 'légende cachée', await p.isHidden('#tj-leg')); await p.click('[data-set=taj][data-value="1"]');
-    ok(name + 'légende', await p.locator('#tj-leg li').count() === 8 && await p.isVisible('#tj-leg')); await p.click('#d-view [data-close]');
+    ok(name + 'légende', await p.locator('#tj-leg li').count() === 12 && await p.isVisible('#tj-leg')); await p.click('#d-view [data-close]');
     await p.waitForTimeout(500);
     const d = json('tj/78.json'), ar = json('78.json'), want = [];
     d.v.forEach((f, v) => { for (let i = 0; i < f.length; i += 4) want.push([v + '.' + f[i], f[i + 1], f[i + 2], f[i + 3]].join('|')); });

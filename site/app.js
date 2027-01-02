@@ -284,7 +284,7 @@ function gloss(r, i) {
 // Safari ne peint pas ce surlignage sur un texte non sélectionnable : .inked le rend sélectionnable mais transparent au doigt (pas de menu à l'appui long), et le mot touché est retrouvé par sa position.
 // Colorer une lettre ne doit pas défaire l'écriture liée. Safari : surlignage CSS, le texte n'est pas découpé ; ailleurs ce surlignage coupe les lettres, et des balises conviennent.
 const apple = (navigator.vendor ?? '').startsWith('Apple'), paints = apple && !!globalThis.CSS?.highlights && typeof Highlight === 'function', canTaj = paints || !apple;
-const TJ = ['s', 'g', 'n', 'q', '2', '4', '5', '6'], tjFile = n => `data/tj/${n}.json`;
+const TJ = ['i', 'g', 'n', 'q', 'h', 'r', '2', 'm', '5', '4', '6', 's'], tjFile = n => `data/tj/${n}.json`;
 const inks = paints ? Object.fromEntries(TJ.map(k => [k, new Highlight()])) : {};
 const inkTheme = () => { if (paints) for (const k of TJ) { CSS.highlights.delete(`tj${theme === 'light' ? 'd' : 'l'}-${k}`); CSS.highlights.set(`tj${theme === 'light' ? 'l' : 'd'}-${k}`, inks[k]); } };
 inkTheme();
