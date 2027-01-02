@@ -44,7 +44,7 @@
 - Étape 4 : panneau unique (recherche, 114 sourates, récitateur, verset) ; recherche tolérante (site/search.js, test : scripts/search_test.mjs), accepte aussi « 2:255 » et « baqara 255 »
 - Étape 5 : mode voiture (icône voiture en bas) : fond noir, boutons de 72 px au moins, boucle activée ou coupée (coupée = retour au nombre de répétitions précédent), écran gardé allumé, rappel de choisir le passage tant que rien ne joue ; volant et Bluetooth passent par Media Session comme l'écran verrouillé
 - Étape 6 : favoris = passages (sourate, versets ou mots) ; reprise du dernier passage, récitateur et réglages, sans lancer le son ; téléchargement d'une sourate par récitateur, verset par verset, reprise possible ; tout reste sur le téléphone (localStorage et caches)
-- Mise en ligne : lancer scripts/version.py avant le commit (empreinte dans site/sw.js, sans elle les téléphones gardent l'ancienne version), puis tests search_test.mjs, e2e.js, e2e_offline.js, e2e_welcome.js, phrase_test.mjs, i18n_test.mjs, e2e_lang.js, e2e_tajwid.js, translations.py --check, tafsir.py --check, tajwid.py --check
+- Mise en ligne : lancer scripts/version.py avant le commit (empreinte dans site/sw.js, sans elle les téléphones gardent l'ancienne version), puis tests search_test.mjs, e2e.js, e2e_offline.js, e2e_welcome.js, phrase_test.mjs, i18n_test.mjs, e2e_lang.js, e2e_tajwid.js, e2e_count.js, translations.py --check, tafsir.py --check, tajwid.py --check
 - Recette du 31/12/2026 : 6236 versets et traductions identiques aux sources, tests données, recherche, lecteur et hors ligne au vert
 - Étape 1 : pause fixe de 1 s ; réglages complets à l'étape 3 ; compte rendu affiché au retour après plus de 20 s d'écran éteint
 - Étape 3 : répétitions 1× (lecture normale, s'arrête en fin de sourate), 3, 5, 10, ∞ ; après 3/5/10 : suivant ou arrêt ; pause 0 à 5 s, jamais entre les versets d'une plage ni en lecture normale ; vitesse par playbackRate, pause corrigée en vraies secondes ; panneaux en bas pour sourate, verset, récitateur ; réglages non mémorisés avant l'étape 6
@@ -111,3 +111,4 @@
 ## Backlog après V1
 - Suivi mot à mot : 177 groupes de mots encore illuminés ensemble (voir R3)
 - Volant et autoradio Bluetooth : à tester dès qu'une voiture compatible est disponible (voir R10)
+- Comptage des visites (02/01/2027) : GoatCounter, compte `ayaloop` créé par l'utilisateur, chiffres sur ayaloop.goatcounter.com. `site/count.js` maison (pas leur script) : `/` = navigateur, `/icone` = ouverture depuis l'icône, `ajout-ecran-accueil` = 1re ouverture depuis l'icône, une fois par téléphone. Jamais les sourates ni les favoris. Mention dans les sources, 8 langues
