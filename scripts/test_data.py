@@ -10,6 +10,8 @@ length = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 err, verses, words, off = [], 0, 0, {r: 0 for r in R}
 load = lambda f: json.load(open(os.path.join(D, f), encoding='utf-8'))
 index = load('index.json')
+juz = [[int(a), int(b)] for a, b in re.findall(r'<juz index="\d+" sura="(\d+)" aya="(\d+)"', open(os.path.join(C, 'meta.xml'), encoding='utf-8').read())]
+if len(juz) != 30 or load('juz.json') != juz: err.append('juz différents de Tanzil')
 if [i['n'] for i in index] != list(range(1, 115)) or not all(i['ar'] and i['ph'] and i['alt'] and i['fr'] for i in index): err.append('index')
 for i in index:
     s = i['n']; d = load(f'{s}.json')

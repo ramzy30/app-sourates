@@ -203,5 +203,7 @@ for s in range(1, 115):
     index.append({'n': s, 'ar': m.get('name'), 'ph': m.get('tname'), 'alt': names[s]['transliteration'], 'fr': names[s]['translation'], 'v': len(verses)})
 json.dump(ph_raw, open(os.path.join(CACHE, 'ph_raw.json'), 'w'), ensure_ascii=False)
 json.dump(index, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+juz = [[int(j.get('sura')), int(j.get('aya'))] for j in ET.fromstring(get('meta.xml', '')).iter('juz')]
+json.dump(juz, open(os.path.join(OUT, 'juz.json'), 'w'), separators=(',', ':'))
 print(len(index), 'sourates', sum(i['v'] for i in index), 'versets')
 for (kind, who), ks in sorted(log.items()): print(f'{who:8} {len(ks):5} {kind} : ' + ' '.join(f'{a}:{b}' for a, b in sorted(ks)[:6]))
