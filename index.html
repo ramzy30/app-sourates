@@ -69,7 +69,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
 </div></dialog>
 <dialog id="d-passage" data-ta="choose">
   <div class="find" autofocus tabindex="-1"><div class="seg" role="group" data-ta="list"><button data-tab="all" data-t="tabAll"></button><button data-tab="fav" data-t="tabFav"></button><button data-tab="off" data-t="tabOff"></button></div><input id="search" type="search" data-ta="search" data-tp="searchTip" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"><p class="sub" data-t="dictate"></p></div>
-  <div id="scroll"><button id="act" hidden></button><p id="act-note" role="status" hidden></p><div id="list"></div><p id="none" role="status" hidden data-t="none"></p></div>
+  <div id="scroll"><button id="act" hidden></button><p id="act-note" role="status" hidden></p><div id="tools" class="row" hidden><button id="undo" data-t="undo"></button><button id="clear" data-t="clear"></button></div><div id="list"></div><p id="none" role="status" hidden data-t="none"></p></div>
   <div class="foot">
     <div id="reciter" class="seg" role="group" data-ta="reciter"></div>
     <div class="row"><select id="jump" data-ta="jump"></select><button class="done" data-close data-t="close"></button></div>

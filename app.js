@@ -46,18 +46,34 @@ const wordable = v => !verses[v].x?.includes(reciter);
 
 // ---------- affichage ----------
 for (const [k, x] of Object.entries(RECITERS)) { const b = el('button', '', x.short); b.dataset.reciter = k; b.setAttribute('aria-label', x.name); $('reciter').append(b); }
+// Étoile : garde ou retire un passage des favoris. passage() : versets visés, n : sourate.
+function starOf(passage, n) {
+  const b = el('button', 'star');
+  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+  b.onclick = e => {
+    e.stopPropagation();
+    const f = { n, ...passage() };
+    if (!drop(f)) keep(f);
+    stars();
+  };
+  b.show = () => { const f = { n, ...passage() }; b.setAttribute('aria-pressed', favs.some(g => same(f, g))); b.setAttribute('aria-label', T('star', { x: `${called(index[n - 1])}, ${titleOf(f)}` })); };
+  return b;
+}
+function stars() { for (const x of rows) x.star.show(); for (const x of items.values()) if (x.line.isConnected) x.star.show(); }
 const search = build(index, names), items = new Map();
 for (const i of index) {
   const b = el('button', 'item'), names = el('span', 'names'), ar = el('span', 'name-ar', i.ar), sub = el('span', 'sub');
   ar.lang = 'ar'; b.dataset.sura = i.n;
   names.append(el('span', 'name', i.ph), sub);
   b.append(el('span', 'num', String(i.n)), names, ar);
-  items.set(i.n, { b, sub });
+  const line = el('div', 'entry'), star = starOf(() => b.dataset.verse ? S(b.dataset.verse - 1) : S(0, i.v - 1), i.n);
+  line.append(b, star);
+  items.set(i.n, { b, sub, line, star });
 }
 function list() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === tab);
   $('search').hidden = tab !== 'all';
-  $('act').hidden = $('act-note').hidden = true;
+  $('act').hidden = $('act-note').hidden = $('tools').hidden = true;
   if (tab !== 'all') { (tab === 'fav' ? favourites : downloads)(); return; }
   const asked = understand($('search').value, index, search, sura);
   if (asked && (ui === 'fr' || asked.length)) { // les phrases sont comprises en français ; ailleurs, la recherche simple prend le relais
@@ -66,11 +82,11 @@ function list() {
   }
   const found = search($('search').value);
   $('list').replaceChildren(...found.map(({ i, verse }) => {
-    const { b, sub } = items.get(i.n);
+    const { b, sub, line, star } = items.get(i.n);
     b.dataset.verse = verse ?? '';
     sub.textContent = verse ? T('goto', { n: verse }) : join(sense(i), T('nv', { n: i.v }));
-    b.setAttribute('aria-current', i.n === sura);
-    return b;
+    b.setAttribute('aria-current', i.n === sura); star.show();
+    return line;
   }));
   $('none').textContent = T('none');
   $('none').hidden = !!found.length;
@@ -95,16 +111,31 @@ function ask(x) { // une phrase comprise : ce qui sera lu, à lancer d'un touche
   return b;
 }
 const write = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch { /* stockage refusé : rien n'est gardé */ } };
-// Ligne avec un bouton pour effacer, en deux touchers pour éviter les accidents.
+// Ligne avec un bouton pour effacer : un seul toucher, car « Annuler » récupère tout ce qui a été effacé depuis l'ouverture du panneau.
 function entry(n, title, sub, go, erase) {
   const box = el('div', 'entry'), b = el('button', 'item'), names = el('span', 'names'), x = el('button', 'erase', '×');
   names.append(el('span', 'name', title), el('span', 'sub', sub));
   b.append(el('span', 'num', String(n)), names); b.onclick = go;
   x.setAttribute('aria-label', T('erase', { x: `${title}, ${sub}` }));
-  x.onclick = () => { if (x.classList.contains('sure')) erase(); else { x.classList.add('sure'); x.textContent = T('sure'); } };
+  x.onclick = erase;
   box.append(b, x);
   return box;
 }
+let undo = []; // { tab, back } : le plus récent à la fin
+function tools(many) { // « Annuler » et « Tout supprimer », sous le bouton principal
+  const mine = undo.filter(u => u.tab === tab), c = $('clear');
+  $('undo').hidden = !mine.length; c.hidden = !many;
+  $('tools').hidden = $('undo').hidden && c.hidden;
+  c.classList.remove('sure'); c.textContent = T('clear');
+}
+$('undo').onclick = () => { const i = undo.findLastIndex(u => u.tab === tab); if (i < 0) return; undo.splice(i, 1)[0].back(); stars(); list(); };
+$('clear').onclick = () => {
+  const c = $('clear');
+  if (!c.classList.contains('sure')) { c.classList.add('sure'); c.textContent = T('clearSure'); return; }
+  const old = favs; favs = []; write('fav', favs);
+  undo.push({ tab: 'fav', back: () => { favs = [...favs, ...old.filter(f => !favs.some(g => same(f, g)))]; write('fav', favs); } });
+  stars(); list();
+};
 function fill(found, empty) {
   $('list').replaceChildren(...found);
   $('none').textContent = empty; $('none').hidden = !!found.length;
@@ -113,25 +144,41 @@ function fill(found, empty) {
 let favs = read('fav', []);
 if (!Array.isArray(favs)) favs = [];
 favs = favs.filter(f => f && index[f.n - 1] && Number.isInteger(f.v));
+const whole = f => f.a === null && f.v === 0 && f.z === index[f.n - 1].v - 1;
+const titleOf = f => whole(f) ? T('all') : nameOf(f);
+function keep(f) { favs = [{ ...f, r: reciter }, ...favs.filter(g => !same(f, g))]; write('fav', favs); } // r : récitateur du moment, retrouvé à l'ouverture
+function drop(f) { const n = favs.length; favs = favs.filter(g => !same(f, g)); write('fav', favs); return favs.length < n; }
 const same = (f, g) => ['n', 'v', 'z', 'a', 'b'].every(k => f[k] === g[k]);
 function favourites() {
-  const me = { n: sura, ...sel }, has = favs.some(f => same(f, me));
+  const me = { n: sura, ...sel }, has = favs.some(f => same(f, me) && (f.r ?? reciter) === reciter);
   $('act').hidden = !verses.length;
   $('act').disabled = has;
   $('act').textContent = has ? T('kept') : T('keep', { x: `${called(index[sura - 1])}, ${inside(nameOf(sel))}` });
-  $('act').onclick = () => { favs.unshift(me); write('fav', favs); list(); };
-  fill(favs.map(f => entry(f.n, called(index[f.n - 1]), nameOf(f), async () => {
+  $('act').onclick = () => { keep(me); stars(); list(); };
+  fill(favs.map(f => entry(f.n, called(index[f.n - 1]), join(titleOf(f), RECITERS[f.r]?.short), async () => {
     $('d-passage').close();
     hush(); // le son doit être débloqué dans le geste, avant de charger
+    if (RECITERS[f.r]) reciter = f.r;
     if (await open(f.n, f)) start();
-  }, () => { favs = favs.filter(g => g !== f); write('fav', favs); list(); })), T('noFav'));
+  }, () => {
+    const at = favs.indexOf(f); drop(f);
+    undo.push({ tab: 'fav', back: () => { if (favs.some(g => same(f, g))) return; favs.splice(Math.min(at, favs.length), 0, f); write('fav', favs); } });
+    stars(); list();
+  })), T('noFav'));
+  tools(favs.length > 1);
 }
 // ---------- hors ligne ----------
+const bin = new Map(); // sourates effacées mais encore récupérables : « dossier/sourate » → vider
+async function purge() {
+  const all = [...bin.values()]; bin.clear(); undo = undo.filter(u => u.tab !== 'off');
+  for (const f of all) await f().catch(() => {});
+}
 let job = null, jobNote = ''; // téléchargement en cours : { n, dir, stop, done, total }
 const urlOf = (dir, n, i) => `https://everyayah.com/data/${dir}/${pad(n)}${pad(i + 1)}.mp3`;
 async function downloads() {
   const have = await offline.kept().catch(() => new Map());
   if (tab !== 'off') return;
+  for (const k of bin.keys()) have.delete(k);
   const { dir, short } = RECITERS[reciter], n = sura, got = have.get(`${dir}/${n}`) ?? 0, act = $('act');
   const mo = verses.length ? Math.max(1, Math.round(verses.reduce((s, v) => s + v.t[reciter].at(-1)[3], 0) / 8e6 * /_(\d+)kbps/.exec(dir)[1])) : 0;
   act.hidden = !verses.length || !offline.ready;
@@ -148,13 +195,19 @@ async function downloads() {
       $('d-passage').close();
       if (k !== reciter) voice(k);
       if (i.n !== sura || !verses.length) await open(i.n);
-    }, async () => { if (busy) job?.stop.abort(); await offline.remove(r.dir, i.n); list(); });
+    }, () => {
+      if (busy) job?.stop.abort();
+      const key = `${r.dir}/${i.n}`; bin.set(key, () => offline.remove(r.dir, i.n));
+      undo.push({ tab: 'off', back: () => bin.delete(key) }); list();
+    });
   }));
   fill(found.sort((a, b) => a.querySelector('.num').textContent - b.querySelector('.num').textContent), T('noDl'));
+  tools(false);
 }
 async function fetchSura(n, dir) {
   const total = index[n - 1].v, mine = job = { n, dir, stop: new AbortController(), done: 0, total };
   jobNote = ''; list();
+  bin.delete(`${dir}/${n}`); await purge(); // libère la place avant de télécharger
   const lock = await navigator.wakeLock?.request('screen').catch(() => null);
   try {
     await offline.download([`data/${n}.json`, ...lang.k === 'fr' ? [] : [trFile(n)]], Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
@@ -182,8 +235,8 @@ function row(v, i) {
   box.dataset.v = i;
   box.append(el('p', 'n', T('v', { n: v.n })));
   const ar = line('ar', v.ar, 'ar'), ph = line('ph', spelled(v), 'ar-Latn');
-  const fr = el('p', 'fr'); box.append(fr);
-  const r = { box, ar, ph, fr, no: null }; gloss(r, i);
+  const fr = el('p', 'fr'), star = starOf(() => S(i), sura); box.append(fr, star); star.show();
+  const r = { box, ar, ph, fr, star, no: null }; gloss(r, i);
   return r;
 }
 // ---------- langue de la traduction ----------
@@ -295,8 +348,8 @@ async function open(n, at) { // at : passage à retrouver ; rend true si la sour
   sura = n; track = null; pick = null; after = null; lit = null; now = null; step = null;
   pcm = new Map();
   verses = d.verses.map((v, i) => ({ ...v, n: i + 1 }));
-  sel = at ? valid(at) : S(0);
-  size = at?.size ?? (sel.a === null ? sel.z - sel.v + 1 : sel.b - sel.a + 1);
+  sel = at ? valid(at) : carry(0);
+  if (at) size = at.size ?? (sel.a === null ? sel.z - sel.v + 1 : sel.b - sel.a + 1);
   if (at) mode = sel.a !== null || (sel.w && mode === 'words') ? 'words' : sel.z > sel.v ? 'range' : at.mode ?? 'verse';
   $('title').textContent = index[n - 1].ar; $('title').lang = 'ar';
   $('subtitle').textContent = join(ui === 'ar' || ui === 'ur' ? '' : index[n - 1].ph, sense(index[n - 1]), T('nv', { n: verses.length }));
@@ -315,6 +368,12 @@ function valid(s) { // un passage enregistré reste utilisable même si les donn
   if (s.a === null || s.a === undefined) return S(v, Math.min(Math.max(v, s.z | 0), top), null, null, !!s.w);
   const a = Math.min(Math.max(0, s.a | 0), lastWord(v));
   return snap(v, a, Math.min(Math.max(a, s.b | 0), lastWord(v)));
+}
+// Même façon de répéter (3 mots, 2 versets…) à partir d'un autre verset.
+function carry(v) {
+  if (mode === 'words' && sel.w) return firstWords(v);
+  if (mode === 'range' && size > 1) return S(v, Math.min(v + size - 1, verses.length - 1));
+  size = 1; return S(v);
 }
 const show = (v, smooth) => { own = Date.now() + 1000; rows[v]?.box.scrollIntoView({ block: rows[v].box.offsetHeight > innerHeight * 0.55 ? 'start' : 'center', behavior: smooth ? 'smooth' : 'auto' }); };
 
@@ -579,6 +638,7 @@ $('verses').addEventListener('click', e => {
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
   // En quittant Mots, le verset du mot choisi démarre tout de suite.
   const chosen = mode === 'words' && b.dataset.mode === 'verse' && (pick || sel.a !== null);
+  if (mode !== b.dataset.mode) size = b.dataset.mode !== 'words' ? sel.z - sel.v + 1 : sel.a === null ? 1 : sel.b - sel.a + 1;
   mode = b.dataset.mode;
   if (chosen) { sel = S(pick?.v ?? sel.v); size = 1; }
   pick = null; paint();
@@ -616,7 +676,7 @@ $('car').onclose = () => { lamp?.release(); lamp = null; show(sel.v); };
 $('car-loop').onclick = () => { if (set.rep) before = set.rep; change('rep', set.rep ? 0 : before); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('car').open && !lamp) lampOn(); });
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
-  if (b.dataset.open === 'd-passage') { tab = 'all'; $('search').value = ''; list(); }
+  if (b.dataset.open === 'd-passage') { tab = 'all'; undo = undo.filter(u => u.tab === 'off' && bin.size); $('search').value = ''; list(); }
   if (b.dataset.open === 'd-view') $('bug').href = 'mailto:contact@ayaloop.fr?subject=' // message prérempli, rien ne part sans la personne ; objet en français pour qui le reçoit
     + encodeURIComponent(`Erreur : sourate ${sura}, verset ${sel.v + 1}`) + '&body='
     + encodeURIComponent(`${called(index[sura - 1])} (${sura}), ${nameOf(sel)}, ${RECITERS[reciter].name}, ${lang.key}, ${ui}\r\n\r\n${T('bugBody')}\r\n`);
@@ -626,9 +686,9 @@ for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => {
 for (const d of document.querySelectorAll('dialog:not(#car)')) d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); };
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { tab = b.dataset.tab; list(); $('scroll').scrollTop = 0; };
 $('search').onfocus = yieldSound;
-$('d-passage').addEventListener('close', () => { if (held) resume(); });
+$('d-passage').addEventListener('close', () => { if (held) resume(); purge(); });
 $('search').oninput = () => { list(); $('scroll').scrollTop = 0; };
-$('search').onkeydown = e => { if (e.key === 'Enter') { $('search').blur(); if ($('list').children.length === 1) $('list').firstChild.click(); } };
+$('search').onkeydown = e => { if (e.key === 'Enter') { $('search').blur(); if ($('list').children.length === 1) $('list').querySelector('.item').click(); } };
 $('list').onclick = async e => {
   const b = e.target.closest('.item'); if (!b || tab !== 'all' || !b.dataset.sura) return;
   const n = +b.dataset.sura, verse = +b.dataset.verse;
@@ -639,7 +699,7 @@ $('list').onclick = async e => {
 $('jump').onchange = () => { $('d-passage').close(); jump(+$('jump').value); };
 function jump(v) { // va au verset, et le lit si le son tournait
   const on = playing() || held;
-  size = 1; sel = S(v); pick = null; track = null;
+  sel = carry(v); pick = null; track = null;
   paint(); show(sel.v); if (on) start(); else audio.removeAttribute('src');
 }
 $('reciter').onclick = e => {
