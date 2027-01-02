@@ -27,8 +27,8 @@ await word(p,'[data-v="3"] .ar .w',1);await word(p,'[data-v="3"] .ar .w',1);awai
 ok('mot 2 du v4 en 3x',s.on[0]==='3:1',JSON.stringify(s));const u=1.4-.85+.08+1;
 ok('3e fois : meme mot',await at(2*u+.2,'3:1'),s.h);ok('puis mot 3',await at(3*u+.2,'3:2'),s.h);
 ok('puis mot 1 du verset 5',await at(3*u+3*(4.601-1.41+.03+1)+.3,'4:0'),s.h+JSON.stringify(s.on));
-await p.evaluate(()=>__h.nexttrack());await w(500);s=await st(p);ok('suivant : verset 6 mot 1',s.on[0]==='5:0'&&s.h.startsWith('Verset 6, mot 1'),s.h);
-await p.evaluate(()=>{__a.currentTime=__a.duration-1.5});await w(300);s=await st(p);ok('fin de piste : dernier mot du v5',s.h.startsWith('Verset 5, mot 4'),s.h);
+await p.evaluate(()=>__h.nexttrack());await w(500);s=await st(p);ok('suivant : mot suivant',s.on[0]==='4:1'&&s.h.startsWith('Verset 5, mot 2'),s.h);
+await p.evaluate(()=>{__a.currentTime=__a.duration-1.5});await w(300);s=await st(p);ok('fin de piste : tour complet, mot 1 du v5',s.h.startsWith('Verset 5, mot 1'),s.h);
 await opt(p,'rep',0);await w(300);
 await word(p,'[data-v="4"] .ar .w',3);await word(p,'[data-v="4"] .ar .w',3);await w(400);await p.tap('[data-mode=verse]');await w(500);s=await st(p);ok('Mots vers Verset : lit le verset du mot',!s.p&&s.d>7&&s.h==='Verset 5',JSON.stringify(s));
 await p.tap('[data-mode=words]');await word(p,'[data-v="1"] .ar .w',0);await p.tap('[data-mode=verse]');await w(500);s=await st(p);ok('idem avec un seul mot touche',!s.p&&s.h==='Verset 2',s.h);
