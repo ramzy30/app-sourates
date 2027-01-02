@@ -409,7 +409,7 @@ for (const [name, t] of tafs.map(t => [tongue(langs.find(l => l.k === t.k) ?? { 
 $('tafsir').value = tafOf()?.k ?? '';
 $('tafsir').onchange = () => { tafChoice = $('tafsir').value; write('tafsir', tafChoice); tafsirs(); show(sel.v); };
 
-const nameOf = s => s.a !== null ? T(s.b > s.a ? 'vws' : 'vw', { n: s.v + 1, a: s.a + 1, b: s.b + 1 })
+const nameOf = s => s.a !== null && s.z > s.v ? T('vwx', { n: s.v + 1, a: s.a + 1, m: s.z + 1, b: s.b + 1 }) : s.a !== null ? T(s.b > s.a ? 'vws' : 'vw', { n: s.v + 1, a: s.a + 1, b: s.b + 1 })
   : T(s.z > s.v ? 'vs' : 'v', { n: s.v + 1, a: s.v + 1, b: s.z + 1 });
 const say = text => { $('hint').textContent = text; car(); };
 // Mode voiture : le verset en cours en très grand, et le détail seulement s'il apporte quelque chose.
@@ -428,9 +428,9 @@ let marked = [];
 function mark(cls, els) { els.forEach(e => { e.classList.add(cls); marked.push([cls, e]); }); }
 function paint() {
   marked.forEach(([cls, e]) => e.classList.remove(cls)); marked = [];
-  const [v, z, a, b] = pick ? [pick.v, pick.v, pick.w, pick.w] : [sel.v, sel.z, sel.a, sel.b];
+  const chosen = pick ? S(pick.v, pick.v, pick.w, pick.w) : sel, { v, z, a } = chosen;
   mark('sel', rows.slice(v, z + 1).map(r => r.box));
-  if (a !== null && rows[v]) mark('pick', [rows[v].ar, rows[v].ph].flatMap(l => l.slice(a, b + 1)));
+  if (a !== null && rows[z]) for (let i = v; i <= z; i++) { const [from, to] = wordsIn(chosen, i); mark('pick', [rows[i].ar, rows[i].ph].flatMap(l => l.slice(from, to + 1))); }
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
   for (const b of document.querySelectorAll('[data-reciter]')) b.setAttribute('aria-pressed', b.dataset.reciter === reciter);
   for (const b of document.querySelectorAll('[data-theme-set]')) b.setAttribute('aria-pressed', b.dataset.themeSet === theme);
@@ -475,7 +475,7 @@ async function open(n, at) { // at : passage à retrouver ; rend true si la sour
   pcm = new Map();
   verses = d.verses.map((v, i) => ({ ...v, n: i + 1 }));
   sel = at ? valid(at) : carry(0);
-  if (at) size = at.size ?? (sel.a === null ? sel.z - sel.v + 1 : sel.b - sel.a + 1);
+  if (at) size = at.size ?? (sel.a === null ? sel.z - sel.v + 1 : wordCount(sel));
   if (at) mode = sel.a !== null || (sel.w && mode === 'words') ? 'words' : sel.z > sel.v ? 'range' : at.mode ?? 'verse';
   $('title').textContent = index[n - 1].ar; $('title').lang = 'ar';
   $('subtitle').textContent = join(ui === 'ar' || ui === 'ur' ? '' : index[n - 1].ph, sense(index[n - 1]), T('nv', { n: verses.length }));
@@ -492,8 +492,8 @@ async function open(n, at) { // at : passage à retrouver ; rend true si la sour
 function valid(s) { // un passage enregistré reste utilisable même si les données changent
   const top = verses.length - 1, v = Math.min(Math.max(0, s.v | 0), top);
   if (s.a === null || s.a === undefined) return S(v, Math.min(Math.max(v, s.z | 0), top), null, null, !!s.w);
-  const a = Math.min(Math.max(0, s.a | 0), lastWord(v));
-  return snap(v, a, Math.min(Math.max(a, s.b | 0), lastWord(v)));
+  const z = Math.min(Math.max(v, s.z | 0), top), a = Math.min(Math.max(0, s.a | 0), lastWord(v));
+  return snap(v, a, Math.min(Math.max(z > v ? 0 : a, s.b | 0), lastWord(z)), z);
 }
 // Même façon de répéter (3 mots, 2 versets…) à partir d'un autre verset.
 function carry(v) {
@@ -504,16 +504,23 @@ function carry(v) {
 const show = (v, smooth) => { own = Date.now() + 1000; rows[v]?.box.scrollIntoView({ block: rows[v].box.offsetHeight > innerHeight * 0.55 ? 'start' : 'center', behavior: smooth ? 'smooth' : 'auto' }); };
 
 // ---------- passages ----------
-function snap(v, a, b) { // aligne sur les mots réellement datés
-  if (!wordable(v)) return { ...S(v), w: true };
-  return S(v, v, seg(v).find(s => a < s[1])[0], seg(v).find(s => b < s[1])[1] - 1);
+function snap(v, a, b, z = v) { // du mot a du verset v au mot b du verset z, alignés sur les mots réellement datés
+  if (!wordable(v) || !wordable(z)) return { ...S(v, z), w: true };
+  return S(v, z, seg(v).find(s => a < s[1])[0], seg(z).find(s => b < s[1])[1] - 1);
 }
+const wordsIn = (s, v) => [v === s.v ? s.a : 0, v === s.z ? s.b : lastWord(v)]; // premier et dernier mots choisis dans le verset v
+function wordCount(s) { let n = 0; for (let v = s.v; v <= s.z; v++) { const [a, b] = wordsIn(s, v); n += b - a + 1; } return n; }
 const firstWords = v => snap(v, 0, Math.min(size - 1, lastWord(v)));
 function following(s) { // passage suivant ; null à la fin de la sourate
-  if (s.w && s.b !== null && s.b < lastWord(s.v)) return snap(s.v, s.b + 1, Math.min(s.b + size, lastWord(s.v)));
+  if (s.w && s.b !== null && s.b < lastWord(s.z)) return snap(s.z, s.b + 1, Math.min(s.b + size, lastWord(s.z)));
   const v = s.z + 1;
   if (v >= verses.length) return null;
   return s.w ? firstWords(v) : S(v, Math.min(v + size - 1, verses.length - 1));
+}
+function previous(s) { // mots précédents, en même nombre, sans dépasser le début du verset ; avant le premier mot : fin du verset d'avant
+  if (s.a) return snap(s.v, Math.max(0, s.a - size), s.a - 1);
+  const v = (s.v || verses.length) - 1;
+  return snap(v, Math.max(0, lastWord(v) - size + 1), lastWord(v));
 }
 const opening = s => s.w ? firstWords(0) : S(0, Math.min(size, verses.length) - 1);
 
@@ -528,7 +535,7 @@ function load(i) {
   }
   return map.get(i);
 }
-const key = c => [c.sel.v, c.sel.z, c.sel.a, c.r, c.k].join();
+const key = c => [c.sel.v, c.sel.z, c.sel.a, c.sel.b, c.r, c.k].join();
 // Curseur c = {sel, r : répétition en cours, k : verset dans le passage}. Rend le suivant, ou null s'il faut s'arrêter.
 function advance(c) {
   if (c.sel.v + c.k < c.sel.z) return { ...c, k: c.k + 1 };
@@ -545,11 +552,12 @@ function plan(from, quick) {
   let c = from, time = 0, wait = 0;
   for (;;) {
     const { sel: s, k, r } = c, v = s.v + k, t = seg(v), end = v === s.z;
+    const [a, b] = s.a === null || (v > s.v && !end) ? [null, null] : wordsIn(s, v); // verset entier au milieu d'un groupe de mots
     const pause = !end || (set.rep === 1 && s.a === null) ? 0 : set.pause;
-    const long = (s.a === null ? t.at(-1)[3] : t.findLast(x => x[0] <= s.b)[3] - t.find(x => s.a < x[1])[2]) / 1000 + pause;
+    const long = (a === null ? t.at(-1)[3] : t.findLast(x => x[0] <= b)[3] - t.find(x => a < x[1])[2]) / 1000 + pause;
     const extra = fresh.has(v) || pcm.get(v)?.done ? 0 : t.at(-1)[3] / 1000;
     if (list.length && (time + long > CHUNK || (quick && extra && wait + extra > FIRST))) return { list, then: c, loop: false };
-    list.push({ sel: s, r, v, a: s.a, b: s.b, pause }); fresh.add(v); time += long; wait += extra;
+    list.push({ sel: s, r, v, a, b, pause }); fresh.add(v); time += long; wait += extra;
     c = advance(c);
     if (!c) return { list, then: null, loop: false };
     if (key(c) === key(from)) return { list, then: null, loop: true };
@@ -652,7 +660,8 @@ const resume = () => track?.map[0].p.sel ? play() : start();
 function move(d) {
   if (!verses.length) return start();
   const s = here()?.p.sel ?? sel, n = verses.length, wide = s.z - s.v + 1;
-  if (wide > 1) { // plage : on décale de sa longueur
+  if (s.w) sel = d > 0 ? following(s) ?? opening(s) : previous(s); // mots : groupe suivant ou précédent, de même taille
+  else if (wide > 1) { // plage : on décale de sa longueur
     const v = d > 0 ? (s.z + 1 < n ? s.z + 1 : 0) : (s.v ? Math.max(0, s.v - size) : Math.max(0, n - size));
     sel = S(v, Math.min(v + size - 1, n - 1));
   } else sel = S((s.v + d + n) % n);
@@ -758,14 +767,15 @@ $('verses').addEventListener('click', e => {
   const word = e.target.closest('.w') ?? (paints && set.taj ? [...rows[box.dataset.v].ar, ...rows[box.dataset.v].ph].find(at) : null); if (!word) return;
   const w = +word.dataset.w;
   if (!wordable(v)) { sel = S(v); pick = null; size = 1; start(); say(T('whole', { n: v + 1 })); return; }
-  if (!pick || pick.v !== v) { pick = { v, w }; paint(); return; }
-  sel = snap(v, Math.min(pick.w, w), Math.max(pick.w, w)); size = Math.abs(pick.w - w) + 1; pick = null;
+  if (!pick) { pick = { v, w }; paint(); return; }
+  const [x, y] = [pick, { v, w }].sort((m, n) => m.v - n.v || m.w - n.w); // les deux mots peuvent être dans deux versets, dans n'importe quel ordre
+  sel = snap(x.v, x.w, y.w, y.v); size = wordCount(S(x.v, y.v, x.w, y.w)); pick = null;
   paint(); start();
 });
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
   // En quittant Mots, le verset du mot choisi démarre tout de suite.
   const chosen = mode === 'words' && b.dataset.mode === 'verse' && (pick || sel.a !== null);
-  if (mode !== b.dataset.mode) size = b.dataset.mode !== 'words' ? sel.z - sel.v + 1 : sel.a === null ? 1 : sel.b - sel.a + 1;
+  if (mode !== b.dataset.mode) size = b.dataset.mode !== 'words' ? sel.z - sel.v + 1 : sel.a === null ? 1 : wordCount(sel);
   mode = b.dataset.mode;
   if (chosen) { sel = S(pick?.v ?? sel.v); size = 1; }
   pick = null; paint();
@@ -852,7 +862,7 @@ $('reciter').onclick = e => {
 function voice(k) { // le passage reste choisi
   const on = playing();
   reciter = k; pcm = new Map(); track = null; token++; after = null; pick = null;
-  if (sel.a !== null) sel = snap(sel.v, sel.a, sel.b);
+  if (sel.a !== null) sel = snap(sel.v, sel.a, sel.b, sel.z);
   paint(); if (on) start(); else audio.removeAttribute('src');
 }
 
