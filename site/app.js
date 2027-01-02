@@ -23,6 +23,7 @@ audio.preload = 'auto';
 
 const index = await (await fetch('data/index.json')).json();
 const langs = await (await fetch('data/langs.json')).json();
+const tafs = await (await fetch('data/tafsir.json')).json(); // langues du tafsir
 const JUZ = await (await fetch('data/juz.json')).json(); // début de chaque juz : [sourate, verset]
 const names = ['en', 'es', 'tr'].includes(ui) ? (await (await fetch('data/names.json')).json())[ui] : null; // sens du nom des sourates
 const called = i => ui === 'ar' || ui === 'ur' ? i.ar : i.ph;
@@ -239,7 +240,7 @@ async function fetchSura(n, dir) {
   bin.delete(`${dir}/${n}`); await purge(); // libère la place avant de télécharger
   const lock = await navigator.wakeLock?.request('screen').catch(() => null);
   try {
-    await offline.download([`data/${n}.json`, ...lang.k === 'fr' ? [] : [trFile(n)]], Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
+    await offline.download([`data/${n}.json`, ...lang.k === 'fr' ? [] : [trFile(n)], ...tafOf() ? [tfFile(n, tafOf().k)] : []], Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
       mine.done = done;
       if (tab === 'off' && $('d-passage').open) $('act').textContent = T('dlStop', { s: called(index[n - 1]), p: Math.floor(100 * done / total) });
     });
@@ -266,7 +267,7 @@ function row(v, i) {
   const j = JUZ.findIndex(([s, a]) => s === sura && a === v.n); if (j >= 0) box.append(el('p', 'sub new-juz', T('juz', { n: j + 1 })));
   const ar = line('ar', v.ar, 'ar'), ph = line('ph', spelled(v), 'ar-Latn');
   const fr = el('p', 'fr'), star = starOf(() => S(i), sura); box.append(fr, star); star.show();
-  const r = { box, ar, ph, fr, star, no: null }; gloss(r, i);
+  const r = { box, ar, ph, fr, star, no: null, tf: null }; gloss(r, i); explain(r, i);
   return r;
 }
 // ---------- langue de la traduction ----------
@@ -277,7 +278,47 @@ function gloss(r, i) {
   r.fr.textContent = foreign ? foreign.t[i] : verses[i].fr;
   r.fr.lang = l.k; r.fr.dir = l.dir;
   r.no?.remove(); r.no = null;
-  if (note) { const d = el('details'), p = el('div', '', note); p.lang = l.k; p.dir = l.dir; d.append(el('summary', '', T('notes')), p); r.box.append(d); r.no = d; }
+  if (note) { const d = el('details', 'notes'), p = el('div', '', note); p.lang = l.k; p.dir = l.dir; d.append(el('summary', '', T('notes')), p); if (r.tf) r.tf.before(d); else r.box.append(d); r.no = d; }
+}
+// ---------- tafsir ----------
+// Langue : celle choisie dans Aa (null = masqué) ; sans choix, l'arabe pour une application en arabe, sinon celle de la traduction si elle existe.
+let tafChoice = read('tafsir', undefined); // undefined : pas de choix ; '' : masqué
+const tafOf = () => tafs.find(t => t.k === (tafChoice ?? (ui === 'ar' ? 'ar' : lang.k))) ?? null;
+const tfFile = (n, k) => `data/tf/${k}/${n}.json`;
+let tafText = { at: '', job: null }; // explications de la sourate ouverte, chargées au premier toucher
+function tafsirOf(n, k) {
+  const at = tfFile(n, k);
+  if (tafText.at !== at) {
+    const job = fetch(at).then(r => { if (!r.ok) throw 0; return r.json(); });
+    tafText = { at, job }; job.catch(() => { if (tafText.job === job) tafText = { at: '', job: null }; });
+  }
+  return tafText.job;
+}
+function explain(r, i) {
+  const t = tafOf(), n = sura; r.tf?.remove(); r.tf = null;
+  if (!t) return;
+  const d = el('details', 'tafsir'), p = el('div'); d.append(el('summary', '', T('tafsir')), p);
+  d.ontoggle = async () => {
+    if (!d.open || p.lang) return;
+    let x; try { x = (await tafsirOf(n, t.k))[i]; } catch { p.textContent = T('tfOff'); return; }
+    if (!x) { p.textContent = '–'; return; } // QuranEnc ne donne rien pour ce verset
+    p.lang = t.k; p.dir = t.dir; p.textContent = x;
+  };
+  r.box.append(d); r.tf = d;
+}
+function tafsirs() { // après un changement de langue ou de choix
+  const t = tafOf();
+  $('tafsir').value = t?.k ?? '';
+  rows.forEach(explain); credit();
+  tafsirKept();
+}
+async function tafsirKept() { // les sourates téléchargées ont aussi leur tafsir : seul ce qui manque est demandé
+  const t = tafOf(); if (!t || !offline.ready) return;
+  try {
+    const d = await caches.open('data'), want = [...new Set([...(await offline.kept()).keys()].map(x => tfFile(x.split('/')[1], t.k)))], miss = [];
+    for (const u of want) if (!await d.match(new URL(u, location.href).href)) miss.push(u);
+    await offline.texts(miss);
+  } catch { /* sans réseau : au prochain lancement */ }
 }
 async function fetchGloss(n, l) { // null si française ou introuvable (sans réseau) : le français reste affiché
   if (l.k === 'fr') return null;
@@ -289,6 +330,8 @@ function credit() {
   $('sources').innerHTML = T('src', { tanzil: a('https://tanzil.net', 'Tanzil'), translit: a('https://tanzil.net/trans/', 'Tanzil'),
     by: `<span id="by">${T('by', { t: by, link: a(`https://quranenc.com/${ui === 'fr' ? 'fr' : 'en'}/browse/${l.key}`, 'QuranEnc.com'), v: l.ver })}</span>`,
     cloud: a('https://www.npmjs.com/package/quran-cloud', 'quran-cloud'), align: a('https://github.com/cpfair/quran-align', 'quran-align'), audio: `${a('https://quran.foundation', 'Quran Foundation')}, ${a('https://everyayah.com', 'EveryAyah')} (${Object.values(RECITERS).map(r => r.name).join(ui === 'ar' || ui === 'ur' ? '، ' : ', ')})` }); // crédit demandé par Quran.com le 02/01/2027
+  const t = tafOf();
+  $('tf-by').innerHTML = t ? T('tfBy', { link: a(`https://quranenc.com/${ui === 'fr' ? 'fr' : 'en'}/browse/${t.key}`, 'QuranEnc.com'), v: t.ver }) : '';
   $('lang-note').hidden = !miss;
   $('lang-note').textContent = T('trMiss', { l: tongue(l) });
 }
@@ -299,7 +342,7 @@ async function speak(k) { // change de langue sans toucher à la lecture en cour
   if (lang !== l || sura !== n) return;
   foreign = got;
   if (verses.length) { rows.forEach(gloss); show(sel.v); }
-  credit();
+  if (tafChoice === undefined) tafsirs(); else credit();
   // Les sourates téléchargées doivent aussi avoir cette traduction sans réseau.
   if (l.k !== 'fr') offline.kept().then(m => offline.texts([...new Set([...m.keys()].map(x => trFile(x.split('/')[1], l.k)))])).catch(() => {});
 }
@@ -314,6 +357,10 @@ for (const [name, l] of langs.map(l => [tongue(l), l]).sort((a, b) => a[0].local
 }
 $('lang').value = lang.k;
 $('lang').onchange = () => speak($('lang').value);
+$('tafsir').append(new Option(T('tfNone'), ''));
+for (const [name, t] of tafs.map(t => [tongue(langs.find(l => l.k === t.k) ?? { ...t, fr: { ar: 'Arabe', it: 'Italien' }[t.k] }), t]).sort((a, b) => a[0].localeCompare(b[0], ui))) $('tafsir').append(new Option(name.toLowerCase() === t.name.toLowerCase() ? t.name : `${name} · ${t.name}`, t.k));
+$('tafsir').value = tafOf()?.k ?? '';
+$('tafsir').onchange = () => { tafChoice = $('tafsir').value; write('tafsir', tafChoice); tafsirs(); show(sel.v); };
 
 const nameOf = s => s.a !== null ? T(s.b > s.a ? 'vws' : 'vw', { n: s.v + 1, a: s.a + 1, b: s.b + 1 })
   : T(s.z > s.v ? 'vs' : 'v', { n: s.v + 1, a: s.v + 1, b: s.z + 1 });
@@ -773,6 +820,7 @@ if (past && index[past.n - 1]) {
   await open(past.n, past.sel ?? undefined);
 } else await open(1);
 
+tafsirKept();
 // ---------- ouverture sans réseau et mises à jour ----------
 if ('serviceWorker' in navigator) {
   const old = navigator.serviceWorker.controller;

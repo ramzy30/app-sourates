@@ -30,7 +30,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
 <p id="report" role="status" hidden></p>
 <p id="lang-note" class="sub" role="status" hidden></p>
 <main id="verses"></main>
-<footer><p id="sources"></p></footer>
+<footer><p id="sources"></p><p id="tf-by"></p></footer>
 <div id="bar">
   <div class="row top"><button id="passage" data-open="d-passage" data-ta="pick"><span id="where"></span><span id="hint" role="status" data-t="load"></span></button>
   <button id="drive" data-ta="car"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.6 10.6 6.3 6a2 2 0 0 1 1.9-1.3h7.6A2 2 0 0 1 17.7 6l1.7 4.6A2 2 0 0 1 21 12.5V19h-3v-2H6v2H3v-6.5a2 2 0 0 1 1.6-1.9zm2.1-.1h10.6l-1.3-3.6H8zM6.7 12.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm10.6 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg></button></div>
@@ -92,6 +92,7 @@ try { setTheme(localStorage.theme === 'light' ? 'light' : 'dark'); } catch { set
   <p class="sub" id="legend"></p>
   <h3 id="l-fr" data-t="tr"></h3><div class="seg" role="group" aria-labelledby="l-fr"><button data-set="fr" data-value="1" data-t="shown"></button><button data-set="fr" data-value="0" data-t="hidden"></button></div>
   <label><span data-t="trLang"></span><select id="lang"></select></label>
+  <label><span data-t="tafsir"></span><select id="tafsir"></select></label>
   <label><span data-t="uiLang"></span><select class="ui"></select></label>
   <div class="row more"><button data-open="guide" data-t="guide"></button></div>
   <div class="row more"><button data-open="welcome" data-t="help"></button><a id="bug" data-t="bug"></a></div>
