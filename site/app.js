@@ -288,7 +288,7 @@ function credit() {
   const by = (l.k === 'fr' ? 'Rachid Maach' : l.by).replace(/[<&]/g, c => `&#${c.charCodeAt(0)};`);
   $('sources').innerHTML = T('src', { tanzil: a('https://tanzil.net', 'Tanzil'), translit: a('https://tanzil.net/trans/', 'Tanzil'),
     by: `<span id="by">${T('by', { t: by, link: a(`https://quranenc.com/${ui === 'fr' ? 'fr' : 'en'}/browse/${l.key}`, 'QuranEnc.com'), v: l.ver })}</span>`,
-    cloud: a('https://www.npmjs.com/package/quran-cloud', 'quran-cloud'), align: a('https://github.com/cpfair/quran-align', 'quran-align'), audio: a('https://everyayah.com', 'EveryAyah') });
+    cloud: a('https://www.npmjs.com/package/quran-cloud', 'quran-cloud'), align: a('https://github.com/cpfair/quran-align', 'quran-align'), audio: `${a('https://quran.foundation', 'Quran Foundation')}, ${a('https://everyayah.com', 'EveryAyah')} (${Object.values(RECITERS).map(r => r.name).join(ui === 'ar' || ui === 'ur' ? '، ' : ', ')})` }); // crédit demandé par Quran.com le 02/01/2027
   $('lang-note').hidden = !miss;
   $('lang-note').textContent = T('trMiss', { l: tongue(l) });
 }
