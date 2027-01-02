@@ -1,5 +1,5 @@
 // Ouverture sans réseau. V est l'empreinte des fichiers de l'app, écrite par scripts/version.py avant chaque mise en ligne.
-const V = '8235ca823bb89f2deb96be122bcbafa648775b098db4092c59793c506d8438b6';
+const V = '53a82b4a5f9e672847bc227c2df4f3fa08a193ddf841ca824e39c654bc5805ef';
 const SHELL = ['index.html', 'style.css', 'app.js', 'audio.js', 'search.js', 'phrase.js', 'offline.js', 'welcome.js', 'i18n.js', 'phon.js', 'i18n/fr.json', 'i18n/en.json', 'i18n/ar.json', 'i18n/de.json', 'i18n/es.json', 'i18n/id.json', 'i18n/tr.json', 'i18n/ur.json',
   'manifest.webmanifest', 'data/index.json', 'data/juz.json', 'data/tafsir.json', 'data/langs.json', 'data/names.json',
   'fonts/amiri-quran-arabic-400-normal.woff2', 'fonts/manrope-latin-wght-normal.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !url.startsWith(registration.scope)) return; // l'audio est géré par la page
   const path = url.slice(registration.scope.length) || 'index.html';
   if (SHELL.includes(path)) e.respondWith(caches.open('shell-' + V).then(c => c.match(at(path))).then(r => r ?? fetch(e.request)));
-  else if (/^data\/(t[rf]\/[a-z]+\/)?\d+\.json$/.test(path)) e.respondWith(text(e, url)); // texte d'une sourate : copie gardée, rafraîchie en arrière-plan
+  else if (/^data\/(tj\/|t[rf]\/[a-z]+\/)?\d+\.json$/.test(path)) e.respondWith(text(e, url)); // texte d'une sourate : copie gardée, rafraîchie en arrière-plan
 });
 async function text(e, url) {
   const c = await caches.open('data'), old = await c.match(url);

@@ -32,7 +32,7 @@ const join = (...x) => x.filter(Boolean).join(' · ');
 let lang = langs[0]; // langue de la traduction ; le français est dans data/N.json, les autres dans data/tr
 let sura = 1, reciter = 'alafasy', verses = [], rows = [], pcm = new Map();
 // rep : 1 = lecture normale, 0 = en boucle. then : 'next' ou 'stop' après les répétitions.
-const set = { rep: 0, then: 'next', pause: 1, speed: 1, ph: 1, fr: 1 };
+const set = { rep: 0, then: 'next', pause: 1, speed: 1, ph: 1, fr: 1, taj: 0 };
 if (first && ui === 'ar') set.ph = set.fr = 0 // un arabophone lit l'arabe ; les deux lignes restent dans Aa
 let spell = read('spell', null) ?? (ui === 'fr' ? 'fr' : 'en');
 let before = 1;
@@ -240,7 +240,7 @@ async function fetchSura(n, dir) {
   bin.delete(`${dir}/${n}`); await purge(); // libère la place avant de télécharger
   const lock = await navigator.wakeLock?.request('screen').catch(() => null);
   try {
-    await offline.download([`data/${n}.json`, ...lang.k === 'fr' ? [] : [trFile(n)], ...tafOf() ? [tfFile(n, tafOf().k)] : []], Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
+    await offline.download([`data/${n}.json`, tjFile(n), ...lang.k === 'fr' ? [] : [trFile(n)], ...tafOf() ? [tfFile(n, tafOf().k)] : []], Array.from({ length: total }, (_, i) => urlOf(dir, n, i)), mine.stop.signal, done => {
       mine.done = done;
       if (tab === 'off' && $('d-passage').open) $('act').textContent = T('dlStop', { s: called(index[n - 1]), p: Math.floor(100 * done / total) });
     });
@@ -280,6 +280,52 @@ function gloss(r, i) {
   r.no?.remove(); r.no = null;
   if (note) { const d = el('details', 'notes'), p = el('div', '', note); p.lang = l.k; p.dir = l.dir; d.append(el('summary', '', T('notes')), p); if (r.tf) r.tf.before(d); else r.box.append(d); r.no = d; }
 }
+// ---------- tajwid en couleurs ----------
+// Safari ne peint pas ce surlignage sur un texte non sélectionnable : .inked le rend sélectionnable mais transparent au doigt (pas de menu à l'appui long), et le mot touché est retrouvé par sa position.
+// Colorer une lettre ne doit pas défaire l'écriture liée. Safari : surlignage CSS, le texte n'est pas découpé ; ailleurs ce surlignage coupe les lettres, et des balises conviennent.
+const apple = (navigator.vendor ?? '').startsWith('Apple'), paints = apple && !!globalThis.CSS?.highlights && typeof Highlight === 'function', canTaj = paints || !apple;
+const TJ = ['s', 'g', 'n', 'q', '2', '4', '5', '6'], tjFile = n => `data/tj/${n}.json`;
+const inks = paints ? Object.fromEntries(TJ.map(k => [k, new Highlight()])) : {};
+const inkTheme = () => { if (paints) for (const k of TJ) { CSS.highlights.delete(`tj${theme === 'light' ? 'd' : 'l'}-${k}`); CSS.highlights.set(`tj${theme === 'light' ? 'l' : 'd'}-${k}`, inks[k]); } };
+inkTheme();
+const inked = new Map(); // élément du verset → ses zones colorées, seulement près de l'écran
+let tinted = null, tj = null; // tinted : verses déjà colorés ; tj : couleurs de la sourate ouverte
+const near = paints ? new IntersectionObserver(list => { for (const e of list) (e.isIntersecting ? ink : blank)(e.target); }, { rootMargin: '100% 0px' }) : null;
+const zones = flat => Array.from({ length: flat.length / 4 }, (_, i) => flat.slice(i * 4, i * 4 + 4)); // mot, début, fin, couleur
+function ink(box) {
+  if (!tj || inked.has(box)) return;
+  const at = box.dataset.v, mine = [];
+  for (const [w, a, b, k] of zones(at === undefined ? tj.b ?? [] : tj.v[at])) {
+    const node = (at === undefined ? box : rows[at].ar[w]).firstChild, skip = at === undefined ? box.textContent.split(' ').slice(0, w).join(' ').length + (w ? 1 : 0) : 0;
+    const r = new StaticRange({ startContainer: node, startOffset: skip + a, endContainer: node, endOffset: skip + b });
+    inks[k].add(r); mine.push([k, r]);
+  }
+  inked.set(box, mine);
+}
+function blank(box) { for (const [k, r] of inked.get(box) ?? []) inks[k].delete(r); inked.delete(box); }
+function cutWord(node, text, parts) { // parts : [début, fin, couleur]
+  const out = []; let at = 0;
+  for (const [a, b, k] of parts) { if (a > at) out.push(text.slice(at, a)); out.push(el('i', 'tj-' + k, text.slice(a, b))); at = b; }
+  node.replaceChildren(...out, text.slice(at));
+}
+function untint() {
+  near?.disconnect(); for (const b of [...inked.keys()]) blank(b);
+  if (tinted && !paints) { for (const r of rows) for (const w of r.ar) if (w.firstElementChild) w.textContent = w.dataset.t; $('basmala').textContent = $('basmala').textContent; }
+  tinted = null; tj = null;
+}
+async function tint() { // met ou retire les couleurs de la sourate ouverte
+  const here = verses; if (set.taj && canTaj && tinted === here) return;
+  untint(); if (!set.taj || !canTaj || !here.length) return;
+  let d; try { const r = await fetch(tjFile(sura)); if (!r.ok) throw 0; d = await r.json(); } catch { return; } // sans réseau : texte simple
+  if (verses !== here || !set.taj || tinted === here) return;
+  tj = d; tinted = here;
+  if (paints) { for (const r of rows) near.observe(r.box); if (!$('basmala').hidden) near.observe($('basmala')); return; }
+  const group = flat => { const m = new Map(); for (const [w, ...x] of zones(flat)) m.set(w, [...m.get(w) ?? [], x]); return m; };
+  rows.forEach((r, v) => { for (const [w, x] of group(d.v[v])) cutWord(r.ar[w], r.ar[w].dataset.t, x); });
+  if (d.b?.length) { const text = $('basmala').textContent, start = text.split(' ').reduce((l, w) => [...l, l.at(-1) + w.length + 1], [0]); cutWord($('basmala'), text, zones(d.b).map(([w, a, b, k]) => [start[w] + a, start[w] + b, k])); }
+}
+T('tjLeg').split('\n').forEach((t, i) => { const li = el('li'); li.append(el('i', 'dot tj-' + TJ[i]), t); $('tj-leg').append(li); });
+if (!canTaj) { $('tj-note').textContent = T('tjOld'); document.querySelector('[data-set=taj][data-value="1"]').disabled = true; }
 // ---------- tafsir ----------
 // Langue : celle choisie dans Aa (null = masqué) ; sans choix, l'arabe pour une application en arabe, sinon celle de la traduction si elle existe.
 let tafChoice = read('tafsir', undefined); // undefined : pas de choix ; '' : masqué
@@ -312,10 +358,10 @@ function tafsirs() { // après un changement de langue ou de choix
   rows.forEach(explain); credit();
   tafsirKept();
 }
-async function tafsirKept() { // les sourates téléchargées ont aussi leur tafsir : seul ce qui manque est demandé
-  const t = tafOf(); if (!t || !offline.ready) return;
+async function tafsirKept() { // les sourates téléchargées ont aussi leur tafsir et leurs couleurs : seul ce qui manque est demandé
+  const t = tafOf(); if (!offline.ready) return;
   try {
-    const d = await caches.open('data'), want = [...new Set([...(await offline.kept()).keys()].map(x => tfFile(x.split('/')[1], t.k)))], miss = [];
+    const d = await caches.open('data'), want = [...new Set([...(await offline.kept()).keys()].map(x => x.split('/')[1]))].flatMap(n => [tjFile(n), ...t ? [tfFile(n, t.k)] : []]), miss = [];
     for (const u of want) if (!await d.match(new URL(u, location.href).href)) miss.push(u);
     await offline.texts(miss);
   } catch { /* sans réseau : au prochain lancement */ }
@@ -330,6 +376,7 @@ function credit() {
   $('sources').innerHTML = T('src', { tanzil: a('https://tanzil.net', 'Tanzil'), translit: a('https://tanzil.net/trans/', 'Tanzil'),
     by: `<span id="by">${T('by', { t: by, link: a(`https://quranenc.com/${ui === 'fr' ? 'fr' : 'en'}/browse/${l.key}`, 'QuranEnc.com'), v: l.ver })}</span>`,
     cloud: a('https://www.npmjs.com/package/quran-cloud', 'quran-cloud'), align: a('https://github.com/cpfair/quran-align', 'quran-align'), audio: `${a('https://quran.foundation', 'Quran Foundation')}, ${a('https://everyayah.com', 'EveryAyah')} (${Object.values(RECITERS).map(r => r.name).join(ui === 'ar' || ui === 'ur' ? '، ' : ', ')})` }); // crédit demandé par Quran.com le 02/01/2027
+  $('tj-by').innerHTML = set.taj ? T('tjBy', { link: a('https://github.com/cpfair/quran-tajweed', 'quran-tajweed') }) : '';
   const t = tafOf();
   $('tf-by').innerHTML = t ? T('tfBy', { link: a(`https://quranenc.com/${ui === 'fr' ? 'fr' : 'en'}/browse/${t.key}`, 'QuranEnc.com'), v: t.ver }) : '';
   $('lang-note').hidden = !miss;
@@ -394,8 +441,9 @@ function paint() {
   $('about').textContent = set.rep === 1 ? T(mode === 'words' ? 'ab1w' : 'ab1') : !set.rep ? T('ab0') : T(set.then === 'next' ? 'abNext' : 'abStop', { n: set.rep });
   for (const b of document.querySelectorAll('[data-sp]')) b.setAttribute('aria-pressed', b.dataset.sp === spell);
   $('legend').textContent = T(spell === 'en' ? 'legEn' : 'legFr');
-  document.body.classList.toggle('no-ph', !set.ph);
+  document.body.classList.toggle('no-ph', !set.ph); document.body.classList.toggle('inked', paints && !!set.taj);
   document.body.classList.toggle('no-fr', !set.fr);
+  $('tj-leg').hidden = !set.taj;
   $('where').textContent = `${called(index[sura - 1])} · ${RECITERS[reciter].name}`;
   $('jump').value = sel.v;
   if (verses.length) write('state', { n: sura, reciter, sel: { ...sel, size, mode }, set, before });
@@ -432,7 +480,7 @@ async function open(n, at) { // at : passage à retrouver ; rend true si la sour
   $('title').textContent = index[n - 1].ar; $('title').lang = 'ar';
   $('subtitle').textContent = join(ui === 'ar' || ui === 'ur' ? '' : index[n - 1].ph, sense(index[n - 1]), T('nv', { n: verses.length }));
   $('basmala').textContent = d.basmala ?? ''; $('basmala').hidden = !d.basmala;
-  rows = verses.map(row); credit();
+  untint(); rows = verses.map(row); credit(); tint();
   if (lang !== l) speak(lang.k);
   $('verses').replaceChildren(...rows.map(r => r.box));
   $('jump').replaceChildren(...verses.map((v, i) => new Option(T('v', { n: v.n }), i)));
@@ -698,7 +746,8 @@ document.addEventListener('visibilitychange', () => {
 // ---------- gestes ----------
 $('verses').addEventListener('click', e => {
   if (e.target.closest('details')) return;
-  const box = e.target.closest('.v'); if (!box) return;
+  const at = x => { const r = x.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom; };
+  const box = e.target.closest('.v') ?? (paints && set.taj ? rows.find(r => at(r.box))?.box : null); if (!box) return;
   const v = +box.dataset.v;
   if (mode === 'verse') { size = 1; sel = S(v); paint(); start(); return; }
   if (mode === 'range') {
@@ -706,7 +755,7 @@ $('verses').addEventListener('click', e => {
     sel = S(Math.min(pick.v, v), Math.max(pick.v, v)); size = sel.z - sel.v + 1; pick = null;
     paint(); start(); return;
   }
-  const word = e.target.closest('.w'); if (!word) return;
+  const word = e.target.closest('.w') ?? (paints && set.taj ? [...rows[box.dataset.v].ar, ...rows[box.dataset.v].ph].find(at) : null); if (!word) return;
   const w = +word.dataset.w;
   if (!wordable(v)) { sel = S(v); pick = null; size = 1; start(); say(T('whole', { n: v + 1 })); return; }
   if (!pick || pick.v !== v) { pick = { v, w }; paint(); return; }
@@ -725,11 +774,12 @@ for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
 for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => change(b.dataset.set, b.dataset.value);
 function change(k, value) {
   set[k] = k === 'then' ? value : +value;
+  if (k === 'taj') { paint(); credit(); tint(); return; }
   if (k === 'ph' || k === 'fr') { paint(); return; }
   pick = null; paint();
   if (playing()) start(); else track = null;
 }
-for (const b of document.querySelectorAll('[data-theme-set]')) b.onclick = () => { theme = b.dataset.themeSet; setTheme(theme); try { localStorage.theme = theme; } catch {} paint(); };
+for (const b of document.querySelectorAll('[data-theme-set]')) b.onclick = () => { theme = b.dataset.themeSet; setTheme(theme); inkTheme(); try { localStorage.theme = theme; } catch {} paint(); };
 for (const b of document.querySelectorAll('[data-sp]')) b.onclick = () => { // change l'écriture sur place, sans toucher à la lecture
   spell = b.dataset.sp; write('spell', spell);
   rows.forEach((r, i) => spelled(verses[i]).forEach((t, w) => { r.ph[w].textContent = r.ph[w].dataset.t = t; }));
